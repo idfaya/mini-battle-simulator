@@ -60,9 +60,9 @@ npm run dev:full    # export:lua + Vite 开发服
 
 浏览器打开开发服地址。URL 参数示例：
 
-- 默认：Roguelike 第一章
-- `?mode=battle`：单场战斗调试
-- `?mode=single-battle`：单战模式
+- 默认：Roguelike 第一章。遭遇进入 8×6 战场，布阵后自动结算
+- `?mode=battle-debug`：旧阵型与技能调试入口
+- `?mode=single-battle`、`?mode=auto-battle`：断墙伏击，四人小队在 8×6 战场布阵后自动交战
 
 ### Lua CLI
 

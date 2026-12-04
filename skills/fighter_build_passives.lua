@@ -86,6 +86,8 @@ local function canGuardTarget(guard, defender)
     if guard.isAlive == false or defender.isAlive == false then
         return false
     end
+    local gridDistance = require("modules.battle_grid").Distance(guard, defender)
+    if gridDistance ~= nil then return gridDistance <= 1 end
     local guardRow = getUnitRow(guard)
     local defenderRow = getUnitRow(defender)
     if guardRow == nil or defenderRow == nil then
@@ -566,6 +568,8 @@ function FighterBuildPassives.TryTriggerGuardCounter(defender, extraParam)
         end
     end
 
+    if not require("modules.battle_skill").CanBasicAttackTarget(guard, attacker) then return end
+
     attackerRuntime.pendingGuardReactionQueued = true
     runtime.pendingGuardCounterTarget = attacker
     publishPassiveTriggered(guard, "护卫架势", "登记护卫反击", string.format("将对 %s 发动护卫反击", attacker.name or "目标"))
@@ -619,7 +623,8 @@ function FighterBuildPassives.ResolveQueuedReactions(attacker)
             inCounter = entry.runtime.__inCounterBasic == true,
         })
         -- #endregion
-        if isAlive(entry.target) and not entry.runtime.__inCounterBasic then
+        if isAlive(entry.target) and not entry.runtime.__inCounterBasic
+            and BattleSkill.CanBasicAttackTarget(entry.hero, entry.target) then
             entry.runtime.__inCounterBasic = true
             prepareReactionBasicAttack(entry.hero, IDS.fighter_counter_basic, "反击熟练")
             BattleSkill.CastSmallSkill(entry.hero, entry.target)
@@ -638,7 +643,8 @@ function FighterBuildPassives.ResolveQueuedReactions(attacker)
             inGuard = entry.runtime.__inGuardCounter == true,
         })
         -- #endregion
-        if isAlive(entry.target) and not entry.runtime.__inGuardCounter then
+        if isAlive(entry.target) and not entry.runtime.__inGuardCounter
+            and BattleSkill.CanBasicAttackTarget(entry.hero, entry.target) then
             entry.runtime.__inGuardCounter = true
             prepareReactionBasicAttack(entry.hero, IDS.fighter_guard_stance, "护卫反击强化")
             BattleSkill.CastSmallSkill(entry.hero, entry.target)
@@ -692,13 +698,14 @@ function FighterBuildPassives.CreateCounterBasicPassive(context)
         if not isAlive(hero) or not isAlive(attacker) or not isMeleeUnit(attacker) then
             return
         end
+        local BattleSkill = require("modules.battle_skill")
+        if not BattleSkill.CanBasicAttackTarget(hero, attacker) then return end
         local runtime = ensureRuntime(hero)
         local attackerRuntime = ensureRuntime(attacker)
         if runtime.__inCounterBasic or attackerRuntime.__inCounterBasic or attackerRuntime.__inGuardCounter then
             return
         end
         if FeatModHelper.HasFlag(hero, IDS.fighter_counter_basic, "counterBeforeAttack") then
-            local BattleSkill = require("modules.battle_skill")
             runtime.__inCounterBasic = true
             prepareReactionBasicAttack(hero, IDS.fighter_counter_basic, "反击大师")
             BattleSkill.CastSmallSkill(hero, attacker)

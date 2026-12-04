@@ -4,6 +4,7 @@
 ---
 
 local Logger = require("utils.logger")
+local BattleGrid = require("modules.battle_grid")
 local ClassRoleConfig = require("config.tables.classes")
 
 ---@class BattleFormation
@@ -275,12 +276,14 @@ function BattleFormation.Init(beginState, fieldInfo)
         end
     end
     
+    BattleGrid.Init(beginState.battleGrid, BattleFormation)
     Logger.Debug(string.format("BattleFormation.Init - 初始化完成，总英雄数: %d", 
         #BattleFormation.teamLeft + #BattleFormation.teamRight))
 end
 
 --- 清理阵型数据
 function BattleFormation.OnFinal()
+    BattleGrid.Init(nil, BattleFormation)
     Logger.Debug("BattleFormation.OnFinal - 清理阵型数据")
     
     BattleFormation.teamLeft = {}
@@ -472,6 +475,11 @@ function BattleFormation.GetAliveHeroesByColumn(isLeft, column)
 end
 
 function BattleFormation.GetSelectableEnemyHeroes(hero, ignoreFrontProtection)
+    local gridTargets = hero and BattleGrid.EnemyTargets(hero, ignoreFrontProtection)
+    if gridTargets then
+        return gridTargets
+    end
+
     local enemyTeam = BattleFormation.GetEnemyTeam(hero)
     if not enemyTeam or #enemyTeam == 0 then
         return {}
@@ -677,6 +685,8 @@ function BattleFormation.ReviveHero(wpType, heroData, isLeft, options)
     local key = BuildPositionKey(isLeft, wpType)
     BattleFormation.positionMap[key] = hero.instanceId
     
+    BattleGrid.RegisterSpawn(hero)
+
     Logger.Debug(string.format("ReviveHero - 复活英雄: %s (instanceId: %d, isLeft: %s, wpType: %d)", 
         hero.name, hero.instanceId, tostring(isLeft), wpType))
     
@@ -937,6 +947,7 @@ function BattleFormation.CreateToken(owner, tokenId, life, wpType)
     BattleFormation.heroInstanceMap[token.instanceId] = token
     local key = BuildPositionKey(owner.isLeft, wpType)
     BattleFormation.positionMap[key] = token.instanceId
+    BattleGrid.RegisterSpawn(token)
     
     -- 记录到主人的召唤物列表
     owner.tokens = owner.tokens or {}

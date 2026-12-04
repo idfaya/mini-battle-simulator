@@ -27,7 +27,7 @@ export class RunStore {
 
   setSnapshot(snapshot: RunSnapshot) {
     const logs = [...this.state.logs];
-    if (snapshot.lastActionMessage && snapshot.lastActionMessage.trim().length > 0) {
+    if (snapshot.lastActionMessage?.trim() && snapshot.lastActionMessage !== logs[0]) {
       logs.unshift(snapshot.lastActionMessage);
     }
     this.state = {
@@ -35,6 +35,10 @@ export class RunStore {
       logs: logs.slice(0, 24),
     };
     this.emit();
+  }
+
+  clearLogs() {
+    this.state = { snapshot: null, logs: [] };
   }
 
   pushLog(message: string) {

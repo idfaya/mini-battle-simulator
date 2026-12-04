@@ -25,6 +25,8 @@ local function getRound()
 end
 
 local function isBackRow(unit)
+    local behind = require("modules.battle_grid").IsBehindFrontline(unit)
+    if behind ~= nil then return behind end
     local wpType = tonumber(unit and unit.wpType) or 0
     return wpType > 3
 end
@@ -222,7 +224,7 @@ function RangerBuildPassives.PerformShadowShot(hero, target, skill)
         return 0
     end
     local BattleSkill = require("modules.battle_skill")
-    local ok, result = BattleSkill.CastSmallSkillWithResult(hero, target)
+    local ok, result = BattleSkill.CastSmallSkillWithResult(hero, target, { gridTargetingSkill = skill })
     local damage = ok and math.max(0, math.floor(tonumber(result and result.totalDamage) or 0)) or 0
     if damage > 0 and isBackRow(target) then
         local bonus = BuildPassiveCommon.ApplyDirectBonusDamage(hero, target, "1d8", {
@@ -276,7 +278,8 @@ function RangerBuildPassives.PerformArrowRain(hero, skill)
         local target = nil
         local markedCandidates = {}
         local normalCandidates = {}
-        for _, enemy in ipairs(BattleFormation.GetEnemyTeam(hero) or {}) do
+        local candidates = BattleSkill.GetGridEnemyTargets(hero, skill) or BattleFormation.GetEnemyTeam(hero) or {}
+        for _, enemy in ipairs(candidates) do
             if isAlive(enemy) then
                 normalCandidates[#normalCandidates + 1] = enemy
                 if prioritizeMarkedTargets and RangerBuildPassives.IsTargetMarkedBy(hero, enemy) then
@@ -312,6 +315,7 @@ function RangerBuildPassives.PerformArrowRain(hero, skill)
         local ok, result = BattleSkill.CastBasicAttackAction(hero, target, {
             basicAttackActionSource = "arrow_rain_active",
             basicAttackIsFollowUp = true,
+            gridTargetingSkill = skill,
         })
         local damage = ok and math.max(0, math.floor(tonumber(result and result.totalDamage) or 0)) or 0
         totalDamage = totalDamage + damage

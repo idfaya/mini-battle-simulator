@@ -1,5 +1,6 @@
 local BattleRuntime = require("runtime.browser_battle_runtime")
 local BattleFormation = require("modules.battle_formation")
+local BattleGrid = require("modules.battle_grid")
 local SkillConfig = require("config.tables.skills")
 local BattleEnergy = require("modules.battle_energy")
 local HeroData = require("config.hero_data")
@@ -462,6 +463,11 @@ local function buildBattleConfig(runState, battle, battleProfile)
     return {
         teamLeft = teamLeft,
         teamRight = teamRight,
+        battleGrid = not runState.useCardBattle and {
+            walls = { { x = 4, y = 3 }, { x = 4, y = 4 } },
+            maxRounds = 36,
+            entrySide = runState.interactiveDeployment and runState.roomEntrySide or nil,
+        } or nil,
         enemyReserve = buildReserveEnemies(battle, budgetAdjust),
         refreshTurns = tonumber(battle and battle.refreshTurns) or 0,
         refreshOnClear = battle and battle.refreshOnClear == true,
@@ -520,17 +526,57 @@ local function applyPostBattleRest(runState)
     end
 end
 
+local function initializeBattle(config, modifiers)
+    BattleRuntime.init(config)
+    applyLeftEnergyBonus(modifiers.extraEnergy)
+    return BattleRuntime.getSnapshot()
+end
+
 function RoguelikeBattleBridge.StartBattle(runState, battle, battleProfile)
-    local config, modifiers, _enemyLevel, reason = buildBattleConfig(runState, battle, battleProfile)
+    local config, modifiers, reason = buildBattleConfig(runState, battle, battleProfile)
     if not config then
         return false, reason
     end
-
-    local snapshot = BattleRuntime.init(config)
-    applyLeftEnergyBonus(modifiers.extraEnergy)
     runState.currentBattleModifiers = modifiers
     runState.currentBattleEnemyIds = flattenBattleEnemyIds(battle)
-    return true, snapshot
+    runState.currentGridConfig = config.battleGrid and config or nil
+    runState.battleDeploying = runState.currentGridConfig ~= nil and runState.interactiveDeployment == true
+    return true, initializeBattle(config, modifiers)
+end
+
+function RoguelikeBattleBridge.Deploy(runState, deployment, preview)
+    local config = runState.currentGridConfig
+    if not runState.battleDeploying or not config then
+        return false, "战斗已开始"
+    end
+    local valid, reason = BattleGrid.ValidateDeployment(deployment, #config.teamLeft, config.battleGrid.entrySide)
+    if not valid then
+        return false, reason
+    end
+    if not preview then
+        config.battleGrid.left = deployment
+        runState.battleDeploying = false
+        return true, initializeBattle(config, runState.currentBattleModifiers)
+    end
+
+    local original = config.battleGrid.left
+    config.battleGrid.left = deployment
+    local snapshot = initializeBattle(config, runState.currentBattleModifiers)
+    local events = {}
+    for _ = 1, 400 do
+        local batch = BattleRuntime.tick(80)
+        local current = BattleRuntime.getSnapshot()
+        if current.round > 1 then break end
+        for _, event in ipairs(batch) do
+            if event.type == "GridUnitMoved" or event.type == "SkillCastStarted" then
+                events[#events + 1] = event
+            end
+        end
+        if current.result then break end
+    end
+    config.battleGrid.left = original
+    initializeBattle(config, runState.currentBattleModifiers)
+    return true, { initial = snapshot, events = events }
 end
 
 function RoguelikeBattleBridge.Tick(deltaMs)

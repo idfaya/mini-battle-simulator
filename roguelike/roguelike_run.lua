@@ -509,6 +509,16 @@ local function enterNode(nodeId)
         state.stairState = nil
         state.phase = "map"
     end
+    local previous = getNode(state.currentNodeId)
+    state.roomEntrySide = nil
+    if previous and previous.floor == node.floor and previous.gridX and previous.gridY and node.gridX and node.gridY then
+        local dx, dy = previous.gridX - node.gridX, previous.gridY - node.gridY
+        if dy == 0 and dx == 1 then state.roomEntrySide = "east"
+        elseif dy == 0 and dx == -1 then state.roomEntrySide = "west"
+        elseif dx == 0 and dy == 1 then state.roomEntrySide = "south"
+        elseif dx == 0 and dy == -1 then state.roomEntrySide = "north"
+        end
+    end
     state.currentNodeId = nodeId
     state.visitedNodeIds[nodeId] = true
     state.lastActionMessage = ""
@@ -575,8 +585,10 @@ local function enterNode(nodeId)
         state.phase = "battle"
         state.currentBattleId = tonumber(battleProfile and battleProfile.id) or tonumber(battle and battle.id)
         state.currentBattleConfig = battle
-        CardBattle.StartBattle(state, cachedBattleSnapshot)
-        CardBattle.RefreshEnemyIntents(state, RoguelikeBattleBridge.BuildEnemyIntents())
+        if state.useCardBattle then
+            CardBattle.StartBattle(state, cachedBattleSnapshot)
+            CardBattle.RefreshEnemyIntents(state, RoguelikeBattleBridge.BuildEnemyIntents())
+        end
         return true
     end
 
@@ -727,6 +739,7 @@ local function enterChapterResult()
             end
             state.dungeonState = dungeonState
             state.currentNodeId = dungeonState.currentRoomId
+            state.roomEntrySide = nil
             state.visitedNodeIds = state.currentNodeId and { [state.currentNodeId] = true } or {}
             state.selectedNextNodeId = nil
             state.rewardState = nil
@@ -787,6 +800,8 @@ function RoguelikeRun.StartRun(config)
     RunEnemyGroup.ResetRuntimeGroups()
     local seed = tonumber((config or {}).seed)
     state.seed = seed or 0
+    state.useCardBattle = (config or {}).battleMode == "cards"
+    state.interactiveDeployment = (config or {}).interactiveDeployment == true
     if seed then
         math.randomseed(seed)
     end
@@ -825,7 +840,7 @@ function RoguelikeRun.StartRun(config)
     state.ownedUnits = buildStarterRoster(state, starterHeroIds)
     RoguelikeRoster.RefreshLegacyViews(state)
     applyTestPartyBootstrap((config or {}).testPartyLevel)
-    CardBattle.SyncLibrary(state)
+    if state.useCardBattle then CardBattle.SyncLibrary(state) end
     refreshAvailableNodes()
     return RoguelikeRun.GetSnapshot()
 end
@@ -930,6 +945,8 @@ local function resolveCurrentBattleIfFinished(events)
     end
 
     CardBattle.Clear(state)
+    state.currentGridConfig = nil
+    state.battleDeploying = false
     if evaluateFailureIfNoAlive() then
         return true, events or {}
     end
@@ -943,13 +960,17 @@ local function resolveCurrentBattleIfFinished(events)
             node and node.nodeType or nil,
             battleProfile
         )
-        if not state.deferredPostBattleReward and node and tostring(node.nodeType or "") == "battle_normal" then
+        if state.eventBattleRewardGroupId and not state.deferredPostBattleReward then
+            state.deferredPostBattleReward = RoguelikeReward.GenerateRewardState(state.eventBattleRewardGroupId)
+        end
+        state.eventBattleRewardGroupId = nil
+        if state.useCardBattle and not state.deferredPostBattleReward and node and node.nodeType == "battle_normal" then
             state.deferredPostBattleReward = RoguelikeReward.GenerateCardRewardState(state, {
                 source = "battle_normal_victory",
             })
         end
         local lootSummary = grantBattleLoot(node, battleProfile)
-        if state.deferredPostBattleReward then
+        if state.deferredPostBattleReward and state.deferredPostBattleReward.source == "elite_victory" then
             lootSummary.equipmentDropCount = 1
         end
         local expReward = grantBattleExp(battle)
@@ -1009,7 +1030,7 @@ function RoguelikeRun.Tick(deltaMs)
     if state.phase ~= "battle" then
         return {}
     end
-    if state.cardBattle then
+    if state.cardBattle or state.battleDeploying then
         cachedBattleSnapshot = RoguelikeBattleBridge.GetSnapshot()
         return {}
     end
@@ -1019,15 +1040,37 @@ function RoguelikeRun.Tick(deltaMs)
     return events or {}
 end
 
-function RoguelikeRun.QueueBattleCommand(command)
+function RoguelikeRun.DeployGridBattle(deployment, preview)
     if state.phase ~= "battle" then
+        return false, "当前没有可部署的战斗"
+    end
+    local ok, result = RoguelikeBattleBridge.Deploy(state, deployment, preview)
+    if ok and not preview then cachedBattleSnapshot = result end
+    return ok, result
+end
+
+function RoguelikeRun.TickGridBattle()
+    local events = RoguelikeRun.Tick(80)
+    local snapshot = RoguelikeBattleBridge.GetSnapshot()
+    local frame = { events = events, snapshot = snapshot }
+    if snapshot and snapshot.result then
+        frame.settlement = {
+            summary = state.lastBattleSummary,
+            rewardKind = state.rewardState and state.rewardState.kind or nil,
+        }
+    end
+    return frame
+end
+
+function RoguelikeRun.QueueBattleCommand(command)
+    if state.phase ~= "battle" or not state.useCardBattle then
         return false
     end
     return RoguelikeBattleBridge.QueueCommand(command)
 end
 
 function RoguelikeRun.PlayCard(cardUid, targetId)
-    if state.phase ~= "battle" then
+    if state.phase ~= "battle" or not state.useCardBattle then
         return false, "not_in_battle"
     end
     local ok, result = CardBattle.PlayCard(state, cardUid, {
@@ -1048,7 +1091,7 @@ function RoguelikeRun.PlayCard(cardUid, targetId)
 end
 
 function RoguelikeRun.EndTurn()
-    if state.phase ~= "battle" then
+    if state.phase ~= "battle" or not state.useCardBattle then
         return false, "not_in_battle"
     end
     local ok, result = CardBattle.EndTurn(state, {
@@ -1244,6 +1287,7 @@ function RoguelikeRun.ContinueEvent()
         state.currentBattleId = battleId
         local battleProfile = RunBattleProfile.GetBattleProfile(battleId)
         state.currentBattleConfig = battle
+        state.eventBattleRewardGroupId = pending.rewardGroupId
         local ok2, snapshotOrReason = RoguelikeBattleBridge.StartBattle(state, battle, battleProfile)
         if not ok2 then
             state.phase = "failed"
@@ -1251,8 +1295,10 @@ function RoguelikeRun.ContinueEvent()
             return false, snapshotOrReason
         end
         cachedBattleSnapshot = snapshotOrReason
-        CardBattle.StartBattle(state, cachedBattleSnapshot)
-        CardBattle.RefreshEnemyIntents(state, RoguelikeBattleBridge.BuildEnemyIntents())
+        if state.useCardBattle then
+            CardBattle.StartBattle(state, cachedBattleSnapshot)
+            CardBattle.RefreshEnemyIntents(state, RoguelikeBattleBridge.BuildEnemyIntents())
+        end
         state.eventState = nil
         return true
     end
@@ -1338,6 +1384,7 @@ function RoguelikeRun.StairUse()
     end
     state.visitedNodeIds = state.visitedNodeIds or {}
     state.currentNodeId = state.dungeonState.currentRoomId
+    state.roomEntrySide = nil
     state.visitedNodeIds[state.currentNodeId] = true
     if not enterStairPhase(state.currentNodeId) then
         state.stairState = nil

@@ -96,6 +96,8 @@ local function eachFriendlyPaladin(defender, callback)
 end
 
 local function getAuraDistance(a, b)
+    local gridDistance = require("modules.battle_grid").Distance(a, b)
+    if gridDistance ~= nil then return gridDistance end
     local BattleFormation = require("modules.battle_formation")
     local aWpType = tonumber(a and a.wpType)
     local bWpType = tonumber(b and b.wpType)
@@ -124,6 +126,9 @@ local function isUnitInAuraRange(paladin, unit)
     if not isAlive(paladin) or not isAlive(unit) or sameUnit(paladin, unit) then
         return false
     end
+    local maxDistance = getAuraMaxDistance(paladin)
+    local reachable = require("modules.battle_grid").CanReach(paladin, unit, maxDistance, true)
+    if reachable ~= nil then return maxDistance == math.huge or reachable end
     local distance = getAuraDistance(paladin, unit)
     if distance == nil then
         return true
@@ -176,6 +181,16 @@ local function collectAdjacentEnemies(hero, target, totalTargets)
     local picked = {}
     local extraCount = math.max(0, math.floor(tonumber(totalTargets) or 1) - 1)
     if extraCount <= 0 then
+        return picked
+    end
+    local BattleGrid = require("modules.battle_grid")
+    if BattleGrid.Position(target) then
+        for _, enemy in ipairs(BattleFormation.GetEnemyTeam(hero) or {}) do
+            if enemy ~= target and isAlive(enemy) and BattleGrid.CanReach(target, enemy, 1, true) then
+                picked[#picked + 1] = enemy
+                if #picked >= extraCount then break end
+            end
+        end
         return picked
     end
     local targetRow = isFrontRow(target) and "front" or "back"
@@ -288,11 +303,13 @@ function PaladinBuildPassives.PerformLayOnHands(hero, target, skill)
             ally = nil
         end
     end
+    local BattleSkill = require("modules.battle_skill")
+    if ally and not BattleSkill.CanGridAid(hero, ally, skill) then ally = nil end
     if not ally then
         local heroMaxHp = math.max(1, tonumber(hero and hero.maxHp) or tonumber(hero and hero.hp) or 1)
         local heroHp = math.max(0, tonumber(hero and hero.hp) or heroMaxHp)
         local shouldHealSelf = (heroHp / heroMaxHp) <= 0.5
-        ally = shouldHealSelf and hero or (BuildPassiveCommon.PickLowestHpAlly(hero, true) or hero)
+        ally = shouldHealSelf and hero or (BattleSkill.SelectLowestHpAlly(hero, skill) or hero)
     end
     if not isAlive(ally) then
         return 0, nil
@@ -344,7 +361,7 @@ function PaladinBuildPassives.PerformVengeanceSmite(hero, target, skill)
         local splitTargets = math.max(0, math.floor(tonumber(FeatModHelper.GetSkillMod(hero, IDS.paladin_vengeance_smite, "splitAdjacentTargets", 0)) or 0))
         local splitBonusDice = FeatModHelper.GetSkillMod(hero, IDS.paladin_vengeance_smite, "splitBonusDice", nil)
         for _, splashTarget in ipairs(collectAdjacentEnemies(hero, target, splitTargets)) do
-            local splashOk, splashResult = BattleSkill.CastSmallSkillWithResult(hero, splashTarget)
+            local splashOk, splashResult = BattleSkill.CastSmallSkillWithResult(hero, splashTarget, { gridAttackOrigin = target })
             local splashDamage = splashOk and math.max(0, math.floor(tonumber(splashResult and splashResult.totalDamage) or 0)) or 0
             if splashDamage > 0 and type(splitBonusDice) == "string" and splitBonusDice ~= "" then
                 splashDamage = splashDamage + BuildPassiveCommon.ApplyDirectBonusDamage(hero, splashTarget, splitBonusDice, {

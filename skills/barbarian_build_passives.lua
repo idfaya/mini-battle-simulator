@@ -100,20 +100,23 @@ end
 
 local function collectHeavyStrikeSplitTargets(hero, primaryTarget, totalTargets)
     local BattleFormation = require("modules.battle_formation")
+    local BattleGrid = require("modules.battle_grid")
+    local grid = BattleGrid.Position(primaryTarget) ~= nil
     local desiredTotal = math.max(1, math.floor(tonumber(totalTargets) or 1))
     if desiredTotal <= 1 then
         return {}
     end
     local targetRow = BattleFormation.GetHeroRow(tonumber(primaryTarget and primaryTarget.wpType) or 0)
-    if targetRow ~= 1 then
+    if not grid and targetRow ~= 1 then
         return {}
     end
     local primaryId = tonumber(primaryTarget and (primaryTarget.instanceId or primaryTarget.id)) or 0
     local picked = {}
     for _, enemy in ipairs(BattleFormation.GetEnemyTeam(hero) or {}) do
         local enemyId = tonumber(enemy and (enemy.instanceId or enemy.id)) or 0
-        if isAlive(enemy) and enemyId ~= primaryId
-            and BattleFormation.GetHeroRow(tonumber(enemy.wpType) or 0) == targetRow then
+        local adjacent = BattleGrid.CanReach(primaryTarget, enemy, 1, true)
+        if isAlive(enemy) and enemyId ~= primaryId and (adjacent == true
+            or (adjacent == nil and BattleFormation.GetHeroRow(tonumber(enemy.wpType) or 0) == targetRow)) then
             picked[#picked + 1] = enemy
             if #picked >= (desiredTotal - 1) then
                 break
@@ -125,6 +128,7 @@ end
 
 local function applyHeavyStrikeSplash(hero, primaryTarget, diceExpr, skill)
     local BattleFormation = require("modules.battle_formation")
+    local BattleGrid = require("modules.battle_grid")
     if type(diceExpr) ~= "string" or diceExpr == "" then
         return 0
     end
@@ -132,7 +136,9 @@ local function applyHeavyStrikeSplash(hero, primaryTarget, diceExpr, skill)
     local total = 0
     for _, enemy in ipairs(BattleFormation.GetEnemyTeam(hero) or {}) do
         local enemyId = tonumber(enemy and (enemy.instanceId or enemy.id)) or 0
-        if isAlive(enemy) and enemyId ~= primaryId and math.abs((tonumber(enemy.wpType) or 0) - (tonumber(primaryTarget and primaryTarget.wpType) or 0)) == 1 then
+        local adjacent = BattleGrid.CanReach(primaryTarget, enemy, 1, true)
+        if isAlive(enemy) and enemyId ~= primaryId and (adjacent == true or (adjacent == nil
+            and math.abs((tonumber(enemy.wpType) or 0) - (tonumber(primaryTarget and primaryTarget.wpType) or 0)) == 1)) then
             total = total + math.max(0, BuildPassiveCommon.ApplyDirectBonusDamage(hero, enemy, diceExpr, {
                 kind = "physical",
                 damageKind = "physical",

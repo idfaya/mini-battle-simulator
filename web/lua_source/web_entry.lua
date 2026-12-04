@@ -134,6 +134,32 @@ local function safeCall(fn)
     return result
 end
 
+local GridBattleDemo = require("runtime.grid_battle_demo")
+
+function MiniBattleWebApi.grid_battle_setup()
+    return safeCall(function()
+        return JSON.JsonEncode(GridBattleDemo.Setup())
+    end)
+end
+
+function MiniBattleWebApi.grid_battle_start(deploymentJson)
+    return safeCall(function()
+        return JSON.JsonEncode(GridBattleDemo.Start(JSON.JsonDecode(deploymentJson)))
+    end)
+end
+
+function MiniBattleWebApi.grid_battle_preview(deploymentJson)
+    return safeCall(function()
+        return JSON.JsonEncode(GridBattleDemo.Preview(JSON.JsonDecode(deploymentJson)))
+    end)
+end
+
+function MiniBattleWebApi.grid_battle_tick()
+    return safeCall(function()
+        return JSON.JsonEncode(GridBattleDemo.Tick())
+    end)
+end
+
 function MiniBattleWebApi.init_battle(configJson)
     return safeCall(function()
         local config = nil
@@ -181,6 +207,21 @@ function MiniBattleWebApi.restart_battle(configJson)
             config = JSON.JsonDecode(configJson)
         end
         return JSON.JsonEncode(Runtime.restart(config))
+    end)
+end
+
+function MiniBattleWebApi.deploy_run_grid_battle(payloadJson)
+    return safeCall(function()
+        local payload = JSON.JsonDecode(payloadJson)
+        local ok, result = RunRuntime.DeployGridBattle(payload.deployment, payload.preview)
+        if not ok then error(result) end
+        return JSON.JsonEncode(result)
+    end)
+end
+
+function MiniBattleWebApi.tick_run_grid_battle()
+    return safeCall(function()
+        return JSON.JsonEncode(RunRuntime.TickGridBattle())
     end)
 end
 

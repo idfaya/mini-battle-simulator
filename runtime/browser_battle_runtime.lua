@@ -1,5 +1,6 @@
 local BattleMain = require("modules.battle_main")
 local BattleFormation = require("modules.battle_formation")
+local BattleGrid = require("modules.battle_grid")
 local BattleBuff = require("modules.battle_buff")
 local BattleSkill = require("modules.battle_skill")
 local BattleEnergy = require("modules.battle_energy")
@@ -12,6 +13,7 @@ local BattleEnergyConfig = require("config.battle_energy_config")
 local BattleRhythmConfig = require("config.battle_rhythm_config")
 local ClassRoleConfig = require("config.tables.classes")
 local SkillsTable = require("config.tables.skills")
+local FeatModHelper = require("skills.feat_mod_helper")
 local ArrayUtils = require("utils.array_utils")
 local Logger = require("utils.logger")
 
@@ -76,6 +78,7 @@ local visualEvents = {
     BattleVisualEvents.MISS,
     BattleVisualEvents.BLOCK,
     BattleVisualEvents.CRIT,
+    "GridUnitMoved",
     "CombatLog",
     "PassiveSkillTriggered",
     "DebugCounterTiming",
@@ -245,11 +248,35 @@ local function serializeHero(hero)
         end
     end
 
+    local gridPosition = BattleGrid.Position(hero)
+    local gridSkills
+    if gridPosition then
+        gridSkills = {}
+        for _, instance in pairs(hero.skillData and hero.skillData.skillInstances or {}) do
+            gridSkills[#gridSkills + 1] = {
+                id = instance.skillId,
+                name = instance.name,
+                kind = instance.skillType,
+                range = BattleSkill.DescribeGridAttack(hero, instance),
+                approach = BattleSkill.GetGridSkillRules(instance).gridMove,
+                cooldown = BattleSkill.GetSkillCurCoolDown(hero, instance.skillId),
+            }
+        end
+        table.sort(gridSkills, function(a, b)
+            return a.kind < b.kind or (a.kind == b.kind and a.id < b.id)
+        end)
+    end
+
     return {
         id = tostring(hero.instanceId),
         name = hero.name,
         team = hero.isLeft and "left" or "right",
         position = hero.wpType or 0,
+        gridPosition = gridPosition,
+        gridMovement = gridPosition and BattleSkill.GetGridMovementBudget(hero) or nil,
+        gridBasicAttacks = gridPosition and BattleSkill.GetGridBasicAttackCount(hero) or nil,
+        gridMartialArts = gridPosition and FeatModHelper.HasFlag(hero, 80003101, "firstHitGuaranteedCombo") or nil,
+        gridSkills = gridSkills,
         classId = classId,
         className = className or "Unknown",
         classIcon = ClassRoleConfig.GetIcon(classId),
@@ -287,8 +314,11 @@ local function serializeHero(hero)
 end
 
 local function serializeTeams()
-    local left = BattleFormation.GetVisibleTeam and BattleFormation.GetVisibleTeam(true) or select(1, BattleFormation.GetTeams())
-    local right = BattleFormation.GetVisibleTeam and BattleFormation.GetVisibleTeam(false) or select(2, BattleFormation.GetTeams())
+    local left, right = BattleFormation.GetTeams()
+    if not BattleGrid.Terrain() and BattleFormation.GetVisibleTeam then
+        left = BattleFormation.GetVisibleTeam(true)
+        right = BattleFormation.GetVisibleTeam(false)
+    end
     local leftSerialized = {}
     local rightSerialized = {}
 
@@ -345,6 +375,7 @@ local function buildSnapshot()
 
     return {
         phase = result and "ended" or "running",
+        gridWalls = BattleGrid.Terrain(),
         round = BattleMain.GetCurrentRound and BattleMain.GetCurrentRound() or 0,
         activeHeroId = tostring((BattleMain.GetActiveHeroInstanceId and BattleMain.GetActiveHeroInstanceId()) or state.activeHeroId or "") ~= ""
             and tostring((BattleMain.GetActiveHeroInstanceId and BattleMain.GetActiveHeroInstanceId()) or state.activeHeroId)
@@ -774,6 +805,7 @@ local function normalizeConfig(config)
     return {
         teamLeft = config.teamLeft,
         teamRight = config.teamRight,
+        battleGrid = config.battleGrid,
         enemyReserve = readOptionalField(config, "enemyReserve", "enemy_reserve", "reserveUnits", "reserve_units"),
         refreshTurns = readOptionalField(config, "refreshTurns", "refresh_turns"),
         refreshOnClear = readOptionalField(config, "refreshOnClear", "refresh_on_clear"),

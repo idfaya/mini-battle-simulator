@@ -30,7 +30,7 @@ combat_system_design.md     ← 术语 + 战场硬规则
 | 任务 | 文档 |
 | --- | --- |
 | 改玩法 / 术语 / 战场 | `combat_system_design.md` → `single_battle_design.md` |
-| 改 Feat 卡牌化战斗 | `feat_card_battle_design.md` |
+| 维护卡牌回归模式 | `feat_card_battle_design.md` |
 | 改 Buff / 状态规则 | `buff_system_design.md`（§2.4 状态符、§11 设计债）→ `roguelike_feat_skill_fill_sheet.md` §8 |
 | 改职业 / 5e 属性口径 | `class_system_design.md` |
 | 改职业核心技 / Feat 树节点 | `roguelike_feat_skill_fill_sheet.md` |
@@ -43,7 +43,7 @@ combat_system_design.md     ← 术语 + 战场硬规则
 
 ## 产品口径摘要
 
-- **战斗**：Feat 卡牌化小队回合制；上场英雄贡献队伍牌库，玩家每回合看敌方 Intent、用共享能量打手牌，Card 调用现有 Skill / Timeline 结算。
-- **养成**：`partyExp`（5e PHB 阈值）+ Feat / Card 三选一；无 Run 内招募扩编。Feat 仍是成长入口，Card 是 Feat 与 Skill 的战斗投影；第一章怪物难度随楼层抬升（更高 CR 遭遇池 + budget），展示 `Level` 跟 `enemies.json`/`exp_5e` 映射；队伍章末约 Lv9–10。
+- **战斗**：8×6 格子自动回合制。战前在我方两列布阵，开战后按先攻自动移动、选敌和施放原有技能。事件、普通、精英和首领遭遇共用 [单场战斗规则](single_battle_design.md)。
+- **养成**：`partyExp`（5e PHB 阈值）与 Feat 三选一，职业技能根据专长进入自动战斗，装备和祝福按原属性规则生效。第一章遭遇池随楼层抬升。
 - **地牢**：3×5 房间迷宫；事件 5e 检定；精英装备 + 概率 bless；章末 Boss 必掉 trinket；事件大成功可开隐藏层（3~5 房 + 双倍 trinket）。
 - **难度**：`budget.difficulty` + `budget.pressureFactor`；章节内随楼层换更高 CR 的 `run_enemy_pick_pool`（见 `design/dungeon_design.md` §3.2）。

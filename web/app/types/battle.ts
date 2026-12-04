@@ -7,11 +7,19 @@ export type BuffState = {
   duration: number;
 };
 
+export type RoomSide = "north" | "east" | "south" | "west";
+export type GridPoint = { x: number; y: number };
+
 export type UnitState = {
   id: string;
   name: string;
   team: TeamSide;
   position: number;
+  gridPosition?: GridPoint;
+  gridMovement?: number;
+  gridBasicAttacks?: number;
+  gridMartialArts?: boolean;
+  gridSkills?: { id: number; name: string; kind: number; cooldown: number; range?: number; approach?: number }[];
   classId: number;
   className: string;
   classIcon: string;
@@ -65,6 +73,7 @@ export type ActionOrderState = {
 
 export type BattleSnapshot = {
   phase: "running" | "ended";
+  gridWalls?: GridPoint[];
   round: number;
   activeHeroId: string | null;
   leftTeam: UnitState[];

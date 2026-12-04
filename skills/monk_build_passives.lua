@@ -19,6 +19,8 @@ local function getRound()
 end
 
 local function isBackRow(target)
+    local behind = require("modules.battle_grid").IsBehindFrontline(target)
+    if behind ~= nil then return behind end
     return tonumber(target and target.wpType) and tonumber(target.wpType) > 3 or false
 end
 
@@ -152,6 +154,7 @@ function MonkBuildPassives.PerformShadowCombo(hero, target, skill)
         return 0
     end
     local BattleSkill = require("modules.battle_skill")
+    if not BattleSkill.MoveForGridAttack(hero, target, skill) then return 0 end
     local ok, result = BattleSkill.CastSmallSkillWithResult(hero, target)
     local damage = ok and math.max(0, math.floor(tonumber(result and result.totalDamage) or 0)) or 0
     if damage > 0 and isBackRow(target) then

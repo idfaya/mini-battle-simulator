@@ -248,7 +248,7 @@ end
 
 local function buildCardActionOptions(state)
     local result = {}
-    local upgradeCard = (CardBattle.GetUpgradeableCards(state) or {})[1]
+    local upgradeCard = state.useCardBattle and (CardBattle.GetUpgradeableCards(state) or {})[1]
     if upgradeCard then
         result[#result + 1] = {
             rewardAction = "upgrade_card",
@@ -262,7 +262,7 @@ local function buildCardActionOptions(state)
         }
     end
 
-    local removeCard = (CardBattle.GetRemovableCards(state) or {})[1]
+    local removeCard = state.useCardBattle and (CardBattle.GetRemovableCards(state) or {})[1]
     if removeCard then
         result[#result + 1] = {
             rewardAction = "remove_card",
@@ -570,7 +570,7 @@ function FeatPicker.Pick(state, optionIndex)
         target.currentHp = math.max(1, math.min(newMaxHp, oldCurrentHp + deltaHp))
         target.hp = target.currentHp
     end
-    CardBattle.SyncLibrary(state)
+    if state.useCardBattle then CardBattle.SyncLibrary(state) end
 
     -- 当前 session 消费一次 pendingLevels；同步扣减 state.partyLevelOwed（持久化欠债）。
     session.pendingLevels = math.max(0, (tonumber(session.pendingLevels) or 1) - 1)

@@ -9,7 +9,7 @@
   {"buffId":860001,"name":"神恩","mainType":1,"subType":860001,"initialStack":1,"maxStack":1,"duration":2,"isPermanent":true,"canStack":false,"stackRule":"refresh","effects":[]},
   {"buffId":870001,"name":"燃烧","mainType":2,"subType":870001,"initialStack":1,"maxStack":1,"duration":2,"canStack":false,"stackRule":"refresh","desc":"每回合开始时进行一次敏捷豁免；成功则移除燃烧，失败则受到 1d4 火焰伤害并继续。","effects":[{"type":"custom","handlerId":"burn_tick","timing":3}]},
   {"buffId":870002,"name":"火焰亲和","mainType":1,"subType":870002,"initialStack":1,"maxStack":1,"duration":99,"isPermanent":true,"canStack":false,"stackRule":"refresh","effects":[]},
-  {"buffId":880001,"name":"减速","mainType":2,"subType":880001,"initialStack":1,"maxStack":1,"value":5,"duration":2,"canStack":false,"stackRule":"refresh","desc":"先攻降低；重复施加只刷新持续，不叠层。","effects":[{"type":"custom","handlerId":"slow_apply_penalty","timing":1},{"type":"custom","handlerId":"slow_remove_penalty","timing":2}]},
+  {"buffId":880001,"name":"减速","mainType":2,"subType":880001,"initialStack":1,"maxStack":1,"value":5,"duration":2,"canStack":false,"stackRule":"refresh","desc":"先攻降低，格子战中每次移动最多 1 格；重复施加只刷新持续，不叠层。","effects":[{"type":"custom","handlerId":"slow_apply_penalty","timing":1},{"type":"custom","handlerId":"slow_remove_penalty","timing":2}]},
   {"buffId":880002,"name":"冻结","mainType":3,"subType":30007,"initialStack":1,"maxStack":1,"duration":1,"canStack":false,"stackRule":"refresh","effects":[]},
   {"buffId":880003,"name":"眩晕","mainType":3,"subType":30001,"initialStack":1,"maxStack":1,"duration":1,"canStack":false,"stackRule":"refresh","effects":[]},
   {"buffId":880004,"name":"破绽","mainType":2,"subType":880004,"value":1,"duration":1,"canStack":false,"stackRule":"refresh","desc":"AC -1，持续到下回合开始前。","effects":[]},

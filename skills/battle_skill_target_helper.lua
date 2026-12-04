@@ -46,14 +46,14 @@ end
 --- 选 HP 比例最低的敌人（优先走 GetSelectableEnemyHeroes 过滤，兜底 GetEnemyTeam）。
 ---@param hero table
 ---@return table|nil
-function BattleSkillTargetHelper.SelectLowestHpEnemy(hero)
-    local BattleFormation = require("modules.battle_formation")
-    local enemies = nil
-    if BattleFormation.GetSelectableEnemyHeroes then
-        enemies = BattleFormation.GetSelectableEnemyHeroes(hero, false)
-    end
-    if not enemies or #enemies == 0 then
-        enemies = BattleFormation.GetEnemyTeam(hero)
+function BattleSkillTargetHelper.SelectLowestHpEnemy(hero, gridTargets)
+    local enemies = gridTargets
+    if enemies == nil then
+        local BattleFormation = require("modules.battle_formation")
+        enemies = BattleFormation.GetSelectableEnemyHeroes and BattleFormation.GetSelectableEnemyHeroes(hero, false)
+        if not enemies or #enemies == 0 then
+            enemies = BattleFormation.GetEnemyTeam(hero)
+        end
     end
 
     if not enemies or #enemies == 0 then return nil end
@@ -77,14 +77,15 @@ end
 --- 选 HP 比例最低且未满血的友方（含自身）。
 ---@param hero table
 ---@return table|nil
-function BattleSkillTargetHelper.SelectLowestHpAlly(hero)
+function BattleSkillTargetHelper.SelectLowestHpAlly(hero, canAid)
     local BattleFormation = require("modules.battle_formation")
     local allies = BattleFormation.GetFriendTeam(hero)
     local lowestHpTarget = nil
     local lowestHpRatio = 1.0
 
     for _, ally in ipairs(allies or {}) do
-        if ally and ally.isAlive and not ally.isDead and ally.maxHp and ally.maxHp > 0 and ally.hp < ally.maxHp then
+        if ally and ally.isAlive and not ally.isDead and ally.maxHp and ally.maxHp > 0 and ally.hp < ally.maxHp
+            and (not canAid or canAid(ally)) then
             local hpRatio = ally.hp / ally.maxHp
             if hpRatio < lowestHpRatio then
                 lowestHpRatio = hpRatio
@@ -100,14 +101,14 @@ end
 ---@param hero table
 ---@param count number
 ---@return table 目标列表
-function BattleSkillTargetHelper.SelectRandomAliveEnemies(hero, count)
-    local BattleFormation = require("modules.battle_formation")
-    local enemies = nil
-    if BattleFormation.GetSelectableEnemyHeroes then
-        enemies = BattleFormation.GetSelectableEnemyHeroes(hero, false)
-    end
-    if not enemies or #enemies == 0 then
-        enemies = BattleFormation.GetEnemyTeam(hero)
+function BattleSkillTargetHelper.SelectRandomAliveEnemies(hero, count, gridTargets)
+    local enemies = gridTargets
+    if enemies == nil then
+        local BattleFormation = require("modules.battle_formation")
+        enemies = BattleFormation.GetSelectableEnemyHeroes and BattleFormation.GetSelectableEnemyHeroes(hero, false)
+        if not enemies or #enemies == 0 then
+            enemies = BattleFormation.GetEnemyTeam(hero)
+        end
     end
 
     if not enemies or #enemies == 0 then return {} end

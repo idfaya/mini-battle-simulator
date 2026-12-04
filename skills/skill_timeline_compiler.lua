@@ -354,7 +354,23 @@ function SkillTimelineCompiler.Build(hero, targets, skill, skillDef)
                     frameCopy.targets = ResolveTargets(ctx, frameCopy)
                 end
 
+                local BattleGrid = require("modules.battle_grid")
+                local BattleSkill = require("modules.battle_skill")
+                local grid = BattleGrid.Position(ctx.hero)
+                local selfRef = frameCopy.targetRef == "self"
+                if grid then
+                    frameCopy.targets = BattleSkill.FilterGridTargets(ctx.hero, ctx.skill,
+                        frameCopy.targets, frameCopy.gridOrigin, frameCopy.gridRadius, selfRef)
+                    frameCopy.target = frameCopy.targets[1]
+                end
+
                 SkillEffectRegistry.Dispatch(ctx, frameCopy, "pre")
+                if grid then
+                    frameCopy.targets = BattleSkill.FilterGridTargets(ctx.hero, ctx.skill,
+                        frameCopy.targets, frameCopy.gridOrigin, frameCopy.gridRadius, selfRef)
+                    frameCopy.target = frameCopy.targets[1]
+                    if #frameCopy.targets == 0 then return frameCopy end
+                end
                 local opResult = ExecuteOp(ctx, frameCopy)
                 for k, v in pairs(opResult) do
                     frameCopy[k] = v

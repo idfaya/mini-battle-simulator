@@ -1,6 +1,6 @@
 import * as fengari from "fengari";
-import type { BattleCommand, BattleEvent, BattleSnapshot } from "../types/battle";
-import type { RunActionResponse, RunLiteSnapshot, RunSnapshot } from "../types/roguelike";
+import type { BattleCommand, BattleEvent, BattleSnapshot, GridPoint } from "../types/battle";
+import type { RunActionResponse, RunBattleSettlement, RunLiteSnapshot, RunSnapshot } from "../types/roguelike";
 import { normalizeEvent } from "./eventBridge";
 
 const { lua, lauxlib, lualib, to_jsstring, to_luastring } = fengari;
@@ -103,6 +103,34 @@ export class LuaBattleHost {
     const raw = LuaBattleHost.readLuaString(lua.lua_tostring(this.L, -1));
     lua.lua_pop(this.L, 2);
     return JSON.parse(raw) as T;
+  }
+
+  gridBattleSetup() {
+    return this.callApi<{ walls: GridPoint[]; presets: Record<"rally" | "flank", GridPoint[]> }>("grid_battle_setup");
+  }
+
+  gridBattleStart(deployment: GridPoint[]) {
+    return this.callApi<BattleSnapshot>("grid_battle_start", deployment);
+  }
+
+  gridBattlePreview(deployment: GridPoint[]) {
+    return this.callApi<{ events: BattleEvent[]; initial: BattleSnapshot }>("grid_battle_preview", deployment);
+  }
+
+  gridBattleTick() {
+    return this.callApi<{ events: BattleEvent[]; snapshot: BattleSnapshot }>("grid_battle_tick");
+  }
+
+  deployRunGridBattle(deployment: GridPoint[]) {
+    return this.callApi<BattleSnapshot>("deploy_run_grid_battle", { deployment, preview: false });
+  }
+
+  previewRunGridBattle(deployment: GridPoint[]) {
+    return this.callApi<{ events: BattleEvent[]; initial: BattleSnapshot }>("deploy_run_grid_battle", { deployment, preview: true });
+  }
+
+  tickRunGridBattle() {
+    return this.callApi<{ events: BattleEvent[]; snapshot: BattleSnapshot; settlement?: RunBattleSettlement }>("tick_run_grid_battle");
   }
 
   async initBattle(config?: unknown): Promise<BattleSnapshot> {

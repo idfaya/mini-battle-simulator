@@ -323,7 +323,7 @@ local function CreateFireAffinityPassive(context)
             return
         end
         runtime.sorcererBurnExplodeCount = (tonumber(runtime.sorcererBurnExplodeCount) or 0) + 1
-        local splashTargets = BattleSkill.ExpandAreaTargets(target, { includeRow = true, includeColumn = false })
+        local splashTargets = BattleSkill.ExpandAreaTargets(target, { includeRow = true, includeColumn = false, gridAdjacent = true })
         for _, splashTarget in ipairs(splashTargets or {}) do
             if splashTarget and not splashTarget.isDead and not isSameUnit(splashTarget, target) then
                 BuildPassiveCommon.ApplyDirectBonusDamage(hero, splashTarget, explodeDice, {

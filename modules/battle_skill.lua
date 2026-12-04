@@ -574,7 +574,7 @@ function BattleSkill.ResolveScaledDamage(attacker, defender, opts)
     end
 
     local hitResult = BattleFormula.RollHit(attacker, defender, {
-        mode = opts.mode or "normal",
+        mode = BattleSkill.GetGridAttackRollMode(attacker, skill or skillIdForMods, opts.mode),
         attackBonus = attackBonus,
         targetAC = targetAC,
         ignoreNatRules = ignoreNatRules,
@@ -1119,6 +1119,7 @@ local function ResolveBasicAttackCastMeta(hero, skillId, opts)
         basicAttackActionToken = actionToken,
         basicAttackActionSource = opts.basicAttackActionSource or "normal_action",
         basicAttackIsFollowUp = opts.basicAttackIsFollowUp == true,
+        gridFeatSecondAttack = opts.gridFeatSecondAttack == true,
     }
 end
 
@@ -1144,6 +1145,7 @@ local function FinalizeSkillCast(hero, skill, totalDamage, onComplete, castMeta)
             basicAttackActionToken = castMeta and castMeta.basicAttackActionToken or nil,
             basicAttackActionSource = castMeta and castMeta.basicAttackActionSource or nil,
             basicAttackIsFollowUp = castMeta and castMeta.basicAttackIsFollowUp == true or false,
+            gridFeatSecondAttack = castMeta and castMeta.gridFeatSecondAttack == true or false,
         })
         local bucketRaw, bucketInfo = BuildPassiveCommon.CloseBonusDamageBucket(hero)
         if bucketRaw > 0 and atkFinishTarget and not atkFinishTarget.isDead then
@@ -1218,6 +1220,17 @@ local function NormalizeCastTargets(skill, targets)
     return { targets[1] }
 end
 
+local BattleGrid = require("modules.battle_grid")
+
+local function GetNormalSkill(hero)
+    for _, skill in ipairs(hero.skills or {}) do
+        if skill.skillType == E_SKILL_TYPE_NORMAL then
+            local instances = hero.skillData and hero.skillData.skillInstances
+            return (instances and instances[skill.skillId]) or skill
+        end
+    end
+end
+
 local function PrepareSkillCast(hero, target, skillId, opts)
     opts = opts or {}
     if not hero then
@@ -1257,6 +1270,7 @@ local function PrepareSkillCast(hero, target, skillId, opts)
     else
         targets = BattleSkill.SelectTarget(hero, skill)
     end
+    targets = BattleSkill.FilterGridTargets(hero, opts.gridTargetingSkill or skill, targets, opts.gridAttackOrigin)
     if not targets or #targets == 0 then
         Logger.LogWarning("[BattleSkill.CastSkillInSeq] No valid targets for skill: " .. tostring(skillId))
         return nil
@@ -1283,13 +1297,7 @@ function BattleSkill.CastSmallSkill(hero, target, opts)
     end
 
     -- 查找普通攻击技能
-    local normalSkill = nil
-    for _, skill in ipairs(hero.skills) do
-        if skill.skillType == E_SKILL_TYPE_NORMAL then
-            normalSkill = skill
-            break
-        end
-    end
+    local normalSkill = GetNormalSkill(hero)
 
     if not normalSkill then
         Logger.LogWarning("[BattleSkill.CastSmallSkill] No normal skill found for hero: " .. tostring(hero.name))
@@ -1308,6 +1316,10 @@ local function ExecuteInlineBasicAttackCast(hero, target, normalSkill, opts)
 
     if not hero or not normalSkill or not target or target.isDead then
         return false, { totalDamage = 0, succeeded = false }
+    end
+
+    if not BattleSkill.CanBasicAttackTarget(hero, target, opts.gridTargetingSkill or normalSkill, opts.gridAttackOrigin) then
+        return false, { totalDamage = 0, succeeded = false, reason = "unreachable_target" }
     end
 
     local targets = { target }
@@ -1352,13 +1364,7 @@ function BattleSkill.CastSmallSkillWithResult(hero, target, opts)
         return false, nil
     end
 
-    local normalSkill = nil
-    for _, skill in ipairs(hero.skills) do
-        if skill.skillType == E_SKILL_TYPE_NORMAL then
-            normalSkill = skill
-            break
-        end
-    end
+    local normalSkill = GetNormalSkill(hero)
 
     if not normalSkill then
         Logger.LogWarning("[BattleSkill.CastSmallSkillWithResult] No normal skill found for hero: " .. tostring(hero.name))
@@ -1534,6 +1540,7 @@ function BattleSkill.CastBasicAttackAction(hero, target, opts)
         basicAttackActionToken = actionToken,
         basicAttackActionSource = opts.basicAttackActionSource or "normal_action",
         basicAttackIsFollowUp = opts.basicAttackIsFollowUp == true,
+        gridTargetingSkill = opts.gridTargetingSkill,
     })
 end
 
@@ -2294,6 +2301,7 @@ function BattleSkill.SelectTarget(hero, skill)
     end
 
     local castTarget = NormalizeCastTargetValue(targetsSelections.castTarget) or E_CAST_TARGET.Enemy
+    if BattleGrid.Position(hero) and BattleSkill.GetGridSkillRules(skill).gridMode == "self" then return { hero } end
 
     if ShouldPreferSelfAtHpBelow(hero, targetsSelections) then
         return { hero }
@@ -2303,7 +2311,7 @@ function BattleSkill.SelectTarget(hero, skill)
         if targetsSelections.dualHolyLight == true and not ShouldPreferDualHolyLightAlly(hero) then
             goto continue_select_target
         end
-        local ally = BattleSkill.SelectLowestHpAlly(hero)
+        local ally = BattleSkill.SelectLowestHpAlly(hero, skill)
         if ally then
             return { ally }
         end
@@ -2359,7 +2367,7 @@ function BattleSkill.SelectTarget(hero, skill)
         end
     end
 
-    return targets
+    return BattleSkill.FilterGridTargets(hero, skill, targets)
 end
 
 local function AppendUniqueTarget(result, seen, target)
@@ -2386,6 +2394,19 @@ function BattleSkill.ExpandAreaTargets(anchorTarget, options)
 
     AppendUniqueTarget(result, seen, anchorTarget)
 
+    if BattleGrid.Position(anchorTarget) then
+        local radius = options and (options.gridAdjacent and 1 or options.gridRadius) or 2
+        if options and options.gridAdjacent then
+            includeRow, includeColumn = true, true
+        end
+        for _, target in ipairs(BattleFormation.GetFriendTeam(anchorTarget) or {}) do
+            if BattleGrid.InArea(anchorTarget, target, includeRow, includeColumn, radius) then
+                AppendUniqueTarget(result, seen, target)
+            end
+        end
+        return result
+    end
+
     if includeRow then
         local row = BattleFormation.GetHeroRow(anchorTarget.wpType)
         for _, target in ipairs(BattleFormation.GetAliveHeroesByRow(anchorTarget.isLeft, row)) do
@@ -2406,7 +2427,7 @@ end
 function BattleSkill.GetChainTargets(hero, firstTarget, hitCount)
     local BattleFormation = require("modules.battle_formation")
     local isMelee = BattleFormation.IsMeleeHero and BattleFormation.IsMeleeHero(hero)
-    local enemies = BattleFormation.GetEnemyTeam(hero) or {}
+    local enemies = (isMelee and BattleGrid.EnemyTargets(hero, false)) or BattleFormation.GetEnemyTeam(hero) or {}
     local result = {}
     local seen = {}
 
@@ -2453,18 +2474,167 @@ end
 ---@param skill table 技能对象
 ---@param targetsSelections table 目标选择配置
 ---@return table 目标列表
+local function IgnoresFrontProtection(hero, skill, targetsSelections)
+    local BuildPassiveCommon = require("skills.build_passive_common")
+    local skillId = tonumber(skill and (skill.skillId or skill.id)) or 0
+    return ShouldIgnoreFrontProtection(targetsSelections)
+        or FeatModHelper.HasFlag(hero, skillId, "ignoreFrontProtection")
+        or BuildPassiveCommon.ShouldIgnoreFrontProtection(hero, skill)
+end
+
+function BattleSkill.GetGridSkillRules(skill)
+    if type(skill) == "table" then skill = skill.skillId or skill.id end
+    local definition = skill and BattleSkill.GetSkillConfig(skill)
+    return definition and definition.rules or {}
+end
+
+function BattleSkill.DescribeGridAttack(hero, skill)
+    local rules = BattleSkill.GetGridSkillRules(skill)
+    if rules.gridMode == "attack" then
+        return rules.gridRange
+    end
+    return rules.gridAllyRange
+end
+
+function BattleSkill.GetGridMovementBudget(hero)
+    local movement = 2 + FeatModHelper.GetClassMod(hero, "gridMovementBonus", 0)
+    return BattleSkillStatus.HasSlow(hero) and math.max(1, math.floor(movement / 2)) or movement
+end
+
+local function GridMovementLimit(hero, limit)
+    return math.min(limit, BattleSkill.GetGridMovementBudget(hero))
+end
+
+function BattleSkill.GetGridBasicAttackCount(hero)
+    return FeatModHelper.GetClassMod(hero, "gridBasicAttackBonus", 0) > 0 and 2 or 1
+end
+
+function BattleSkill.GetGridAttackRollMode(hero, skill, originalMode)
+    local mode = originalMode or "normal"
+    local range = BattleSkill.GetGridSkillRules(skill).gridRange
+    if not range or range <= 1 or not BattleGrid.Position(hero) then return mode end
+    local BattleBuff = require("modules.battle_buff")
+    for _, enemy in ipairs(BattleGrid.EnemyTargets(hero, false, 1)) do
+        if not BattleBuff.IsHeroUnderControl(enemy) then
+            return mode == "adv" and "normal" or "disadv"
+        end
+    end
+    return mode
+end
+
+function BattleSkill.GetGridEnemyTargets(hero, skill, targetsSelections)
+    if not BattleGrid.Position(hero) then return nil end
+    local selection = targetsSelections or (skill and skill.targetsSelections) or {}
+    local rules = BattleSkill.GetGridSkillRules(skill)
+    local targets = BattleGrid.EnemyTargets(hero, IgnoresFrontProtection(hero, skill, selection), rules.gridRange)
+    if rules.gridMove then
+        local BattleFormation = require("modules.battle_formation")
+        local seen = {}
+        for _, target in ipairs(targets) do seen[target.instanceId] = true end
+        for _, enemy in ipairs(BattleFormation.GetEnemyTeam(hero) or {}) do
+            if not seen[enemy.instanceId] and BattleGrid.Approach(hero, enemy, GridMovementLimit(hero, rules.gridMove)) then
+                targets[#targets + 1] = enemy
+            end
+        end
+    end
+    return targets
+end
+
+function BattleSkill.GetGridAreaRadius(hero, skill)
+    local rules = BattleSkill.GetGridSkillRules(skill)
+    if rules.gridArea ~= "cross" then return 2 end
+    return 2 + math.max(0, math.floor(tonumber(FeatModHelper.GetSkillMod(hero, skill.skillId, "aoeRadiusDelta", 0)) or 0))
+        + math.max(0, math.floor(tonumber(FeatModHelper.GetClassMod(hero, "aoeRadiusDelta", 0)) or 0))
+end
+
+local function SelectGridAreaAnchor(hero, skill, candidates)
+    local shape = BattleSkill.GetGridSkillRules(skill).gridArea
+    if not shape or #candidates == 0 then return nil end
+    local best, bestScore
+    local radius = BattleSkill.GetGridAreaRadius(hero, skill)
+    for _, target in ipairs(candidates) do
+        local area = BattleSkill.ExpandAreaTargets(target, { includeRow = true, includeColumn = shape == "cross", gridRadius = radius })
+        local score = #area
+        if shape == "row" then
+            for _, ally in ipairs(area) do
+                if ally.hp < ally.maxHp then score = score + 1 end
+            end
+        end
+        if not bestScore or score > bestScore then
+            best, bestScore = target, score
+        end
+    end
+    return best
+end
+
+function BattleSkill.CanGridAid(hero, ally, skill)
+    if not BattleGrid.Position(hero) then return true end
+    if not ally or not ally.isAlive or ally.isDead or hero.isLeft ~= ally.isLeft then return false end
+    local range = BattleSkill.GetGridSkillRules(skill).gridAllyRange
+    return not range or BattleGrid.CanReach(hero, ally, range, true) == true
+end
+
+function BattleSkill.FilterGridTargets(hero, skill, targets, origin, range, allowSelfRef)
+    if not BattleGrid.Position(hero) then return targets end
+    local filtered = {}
+    local mode = BattleSkill.GetGridSkillRules(skill).gridMode
+    if mode == "passive" then return filtered end
+    local enemies = {}
+    if not origin and mode ~= "self" and mode ~= "ally" then
+        for _, target in ipairs(BattleSkill.GetGridEnemyTargets(hero, skill)) do
+            enemies[target.instanceId] = true
+        end
+    end
+    for _, target in ipairs(targets or {}) do
+        if target.isLeft == hero.isLeft then
+            local allowed = (target == hero and allowSelfRef) or (mode ~= "attack" and (mode ~= "self" or target == hero))
+            if allowed and BattleSkill.CanGridAid(hero, target, skill) then filtered[#filtered + 1] = target end
+        elseif mode ~= "self" and mode ~= "ally" and target.isAlive and not target.isDead
+            and (enemies[target.instanceId] or (origin and BattleGrid.CanReach(origin, target, range or 1, true))) then
+            filtered[#filtered + 1] = target
+        end
+    end
+    return filtered
+end
+
+function BattleSkill.CanBasicAttackTarget(hero, target, sourceSkill, origin)
+    if not hero or not target then return false end
+    if not BattleGrid.Position(hero) then return true end
+    if hero.isLeft == target.isLeft then return false end
+    return #BattleSkill.FilterGridTargets(hero, sourceSkill or GetNormalSkill(hero), { target }, origin) > 0
+end
+
+function BattleSkill.MoveForGridAttack(hero, target, skill)
+    if not BattleGrid.Position(hero) then return true end
+    if BattleGrid.CanReach(hero, target, 1, false) then return true end
+    local limit = BattleSkill.GetGridSkillRules(skill).gridMove
+    local move = limit and BattleGrid.Approach(hero, target, GridMovementLimit(hero, limit), true)
+    if not move then return false end
+    move.heroId = hero.instanceId
+    move.heroName = hero.name
+    BattleEvent.Publish("GridUnitMoved", move)
+    return true
+end
+
+function BattleSkill.MoveIntoBasicAttackRange(hero)
+    if not BattleGrid.Position(hero) then return nil end
+    local skill = GetNormalSkill(hero)
+    local moveLimit = BattleSkill.GetGridMovementBudget(hero)
+    return BattleGrid.MoveTowardEnemy(hero, BattleSkill.GetGridSkillRules(skill).gridRange,
+        IgnoresFrontProtection(hero, skill, (skill and skill.targetsSelections) or {}), moveLimit)
+end
+
 function BattleSkill.SelectEnemyTargets(hero, skill, targetsSelections)
     local BattleFormation = require("modules.battle_formation")
     local BuildPassiveCommon = require("skills.build_passive_common")
     local SkillRuntimeConfig = require("config.tables.skill_runtime")
-    local skillId = tonumber(skill and (skill.skillId or skill.id)) or 0
-    local ignoreFrontProtection = ShouldIgnoreFrontProtection(targetsSelections)
-        or FeatModHelper.HasFlag(hero, skillId, "ignoreFrontProtection")
-        or BuildPassiveCommon.ShouldIgnoreFrontProtection(hero, skill)
+    local ignoreFrontProtection = IgnoresFrontProtection(hero, skill, targetsSelections)
+    local gridTargets = BattleSkill.GetGridEnemyTargets(hero, skill, targetsSelections)
     local measureType = ReadMeasureType(targetsSelections)
     local requestedCount = ReadTargetCount(targetsSelections)
     local candidates = CollectAliveTargets(
-        BattleFormation.GetSelectableEnemyHeroes and BattleFormation.GetSelectableEnemyHeroes(hero, ignoreFrontProtection)
+        gridTargets
+            or BattleFormation.GetSelectableEnemyHeroes and BattleFormation.GetSelectableEnemyHeroes(hero, ignoreFrontProtection)
             or BattleFormation.GetEnemyTeam(hero)
             or {},
         true,
@@ -2495,7 +2665,9 @@ function BattleSkill.SelectEnemyTargets(hero, skill, targetsSelections)
         if row then
             local filtered = {}
             for _, enemy in ipairs(candidates) do
-                if BattleFormation.GetHeroRow(enemy.wpType) == row then
+                local behind = BattleGrid.IsBehindFrontline(enemy)
+                if (behind ~= nil and (behind and 2 or 1) == row)
+                    or (behind == nil and BattleFormation.GetHeroRow(enemy.wpType) == row) then
                     table.insert(filtered, enemy)
                 end
             end
@@ -2503,7 +2675,10 @@ function BattleSkill.SelectEnemyTargets(hero, skill, targetsSelections)
         end
     end
 
-    if measureType == E_MEASURE_TYPE.AOE then
+    local anchor = gridTargets and SelectGridAreaAnchor(hero, skill, candidates)
+    if anchor then return { anchor } end
+
+    if measureType == E_MEASURE_TYPE.AOE or (gridTargets and BattleSkill.GetGridSkillRules(skill).gridAllEnemies) then
         return candidates
     end
 
@@ -2528,7 +2703,7 @@ function BattleSkill.SelectEnemyTargets(hero, skill, targetsSelections)
         return PickTopTargets(shuffled, requestedCount)
     end
 
-    return { candidates[math.random(1, #candidates)] }
+    return { candidates[gridTargets and 1 or math.random(1, #candidates)] }
 end
 
 --- 选择友方目标
@@ -2542,6 +2717,16 @@ function BattleSkill.SelectAllyTargets(hero, skill, targetsSelections, includeSe
     local requestedCount = ReadTargetCount(targetsSelections)
     local measureType = ReadMeasureType(targetsSelections)
     local targets = CollectAliveTargets(BattleFormation.GetFriendTeam(hero) or {}, includeSelf, hero.instanceId)
+
+    if BattleGrid.Position(hero) then
+        local reachable = {}
+        for _, ally in ipairs(targets) do
+            if BattleSkill.CanGridAid(hero, ally, skill) then reachable[#reachable + 1] = ally end
+        end
+        local anchor = SelectGridAreaAnchor(hero, skill, reachable)
+        if anchor then return { anchor } end
+        targets = reachable
+    end
 
     if measureType == E_MEASURE_TYPE.AOE then
         return targets
@@ -2791,16 +2976,16 @@ end
 --- 选择血量最低的敌人（用于斩杀/收割）
 ---@param hero table 英雄对象
 ---@return table|nil 目标
-function BattleSkill.SelectLowestHpEnemy(hero)
-    return BattleSkillTargetHelper.SelectLowestHpEnemy(hero)
+function BattleSkill.SelectLowestHpEnemy(hero, skill)
+    return BattleSkillTargetHelper.SelectLowestHpEnemy(hero, BattleSkill.GetGridEnemyTargets(hero, skill))
 end
 
 --- 选择随机存活敌人（用于连击风暴等）
 ---@param hero table 英雄对象
 ---@param count number 数量
 ---@return table 目标列表
-function BattleSkill.SelectRandomAliveEnemies(hero, count)
-    return BattleSkillTargetHelper.SelectRandomAliveEnemies(hero, count)
+function BattleSkill.SelectRandomAliveEnemies(hero, count, skill)
+    return BattleSkillTargetHelper.SelectRandomAliveEnemies(hero, count, BattleSkill.GetGridEnemyTargets(hero, skill))
 end
 
 --- 处理中毒效果（T1 毒爆流）
@@ -2824,8 +3009,10 @@ function BattleSkill.IsAlly(hero, target)
     return BattleSkillTargetHelper.IsAlly(hero, target)
 end
 
-function BattleSkill.SelectLowestHpAlly(hero)
-    return BattleSkillTargetHelper.SelectLowestHpAlly(hero)
+function BattleSkill.SelectLowestHpAlly(hero, skill)
+    return BattleSkillTargetHelper.SelectLowestHpAlly(hero, function(ally)
+        return BattleSkill.CanGridAid(hero, ally, skill)
+    end)
 end
 
 --- 处理多目标攻击（双连斩、毒雾、连锁闪电等）
@@ -2846,15 +3033,15 @@ function BattleSkill.SelectMultiTargets(hero, skill)
     end
     
     -- 多目标：随机选择存活的敌人（走转发，monkey-patch 仍生效）
-    return BattleSkill.SelectRandomAliveEnemies(hero, targetCount)
+    return BattleSkill.SelectRandomAliveEnemies(hero, targetCount, skill)
 end
 
 --- 处理全场攻击（收割、陨石术、暴风雪、雷暴术、圣光普照等）
 ---@param hero table 攻击者
 ---@param skill table 技能对象
 ---@return table 所有存活敌人
-function BattleSkill.SelectAllAliveTargets(hero)
-    return BattleSkillTargetHelper.SelectAllAliveTargets(hero)
+function BattleSkill.SelectAllAliveTargets(hero, skill)
+    return BattleSkill.GetGridEnemyTargets(hero, skill) or BattleSkillTargetHelper.SelectAllAliveTargets(hero)
 end
 
 function BattleSkill.ApplyBurn(target, stacks, turns, caster)

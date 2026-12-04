@@ -12,6 +12,7 @@ end
 
 function skill_80007001.BuildTimeline(hero, targets, skill)
     local BattleFormation = require("modules.battle_formation")
+    local BattleSkill = require("modules.battle_skill")
     local skillId = skill and skill.skillId or 80007001
     local tier = tonumber(skill and skill.level) or 1
     local damageDice = Skill5eMeta.ResolveStageDamageDice(skillId, tier)
@@ -25,7 +26,8 @@ function skill_80007001.BuildTimeline(hero, targets, skill)
             shotTargets[#shotTargets + 1] = target
         end
     end
-    for _, enemy in ipairs(BattleFormation.GetEnemyTeam(hero) or {}) do
+    local candidates = BattleSkill.GetGridEnemyTargets(hero, skill) or BattleFormation.GetEnemyTeam(hero) or {}
+    for _, enemy in ipairs(candidates) do
         if projectileDelta <= 0 then
             break
         end
@@ -37,8 +39,9 @@ function skill_80007001.BuildTimeline(hero, targets, skill)
         end
     end
     if projectileDelta > 0 and #shotTargets > 0 then
+        local targetCount = #shotTargets
         for index = 1, projectileDelta do
-            local fallback = shotTargets[((index - 1) % #shotTargets) + 1]
+            local fallback = shotTargets[((index - 1) % targetCount) + 1]
             shotTargets[#shotTargets + 1] = fallback
         end
     end

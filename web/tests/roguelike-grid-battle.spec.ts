@@ -1,0 +1,178 @@
+import { expect, test, type Page } from "playwright/test";
+import { expectOneScreen } from "./helpers/portrait-viewport";
+import type { LuaBattleHost } from "../app/lua/LuaBattleHost";
+
+function snapshot(page: Page) {
+  return page.evaluate(() => {
+    const host = (window as typeof window & { __miniBattleHost: LuaBattleHost }).__miniBattleHost;
+    return host.getRunSnapshot();
+  });
+}
+
+test("a dungeon encounter uses grid deployment and returns to Run progression", async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/?seed=1");
+  await expect(page.locator(".run-direction-pad")).toBeVisible();
+  const before = await snapshot(page);
+  await expect(page.getByText("本层地图", { exact: true })).toBeVisible();
+  await expect(page.locator(".expedition-party-member")).toHaveCount(before.team.length);
+  expect(before.team.length).toBeGreaterThan(0);
+  await expect(page.locator(".expedition-hp-meter").first()).toBeInViewport();
+  const enter = page.locator("[data-enter-door]");
+  await expect(enter).toBeDisabled();
+  const attempted = new Set<number>();
+
+  for (let moves = 0; moves < 10; moves += 1) {
+    const current = await snapshot(page);
+    if (current.phase === "battle") break;
+    if (current.phase === "reward") {
+      await page.locator(".run-stage-modal button").first().click();
+      continue;
+    }
+    const adjacent = (current.map?.nodes ?? []).filter((node) => node.selectable && !attempted.has(node.id));
+    const next = adjacent.find((node) => node.nodeType === "battle_normal")
+      ?? adjacent.find((node) => node.nodeType === "empty" || node.nodeType === "equip")
+      ?? adjacent.find((node) => node.nodeType === "battle_elite");
+    if (!next) throw new Error(`No test route from node ${current.currentNodeId}`);
+    attempted.add(next.id);
+    const door = page.locator(`[data-node-id="${next.id}"]`);
+    if (!next.revealed) await expect(door).toHaveAccessibleName(/门后未知/);
+    await door.click();
+    await expect(door).toHaveAttribute("aria-pressed", "true");
+    expect((await snapshot(page)).currentNodeId).toBe(current.currentNodeId);
+    await expect(enter).toBeInViewport();
+    await enter.click();
+    await expect.poll(async () => (await snapshot(page)).currentNodeId).toBe(next.id);
+  }
+
+  const start = page.getByRole("button", { name: "开始自动战斗" });
+  await expect(start).toBeVisible();
+  const battlefield = page.getByRole("group", { name: "战斗房间" });
+  await expect(battlefield.locator("[data-cell]")).toHaveCount(48);
+  await expect(battlefield.locator(".grid-room-edge")).toHaveCount(4);
+  await expect(battlefield.locator('[data-cell][data-wall="true"]')).toHaveCount(2);
+  await expect(page.locator(".shell")).toBeHidden();
+  const encounter = await snapshot(page);
+  const nodes = encounter.map?.nodes ?? [];
+  const room = nodes.find((node) => node.id === encounter.currentNodeId)!;
+  const connected = nodes.filter((node) => node.floor === room.floor && room.nextNodeIds.includes(node.id));
+  const edges = Object.entries({ north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] });
+  let openCount = 0;
+  for (const [side, [dx, dy]] of edges) {
+    const open = connected.some((node) => node.gridX === room.gridX! + dx && node.gridY === room.gridY! + dy);
+    if (open) openCount += 1;
+    await expect(battlefield.locator(`[data-room-edge="${side}"]`)).toHaveAttribute("data-open", String(open));
+  }
+  expect(openCount).toBeGreaterThan(0);
+  await expect(battlefield.locator(".grid-room-door")).toHaveCount(openCount);
+  expect(encounter.cardBattle ?? null).toBeNull();
+  const names = encounter.battleSnapshot?.leftTeam.map((unit) => unit.name);
+  expect(names?.length).toBeGreaterThan(0);
+
+  const vertical = encounter.roomEntrySide === "north" || encounter.roomEntrySide === "south";
+  await page.getByRole("button", { name: vertical ? "东西夹击" : "南北夹击" }).click();
+  await page.getByRole("button", { name: "预演首轮" }).click();
+  await expect(page.locator("[data-opening] li").first()).toBeVisible();
+  await start.click();
+  const deployed = await snapshot(page);
+  expect(deployed.battleSnapshot?.leftTeam.map((unit) => unit.name)).toEqual(names);
+  const secondPosition = deployed.battleSnapshot?.leftTeam[1]?.gridPosition;
+  expect(vertical ? secondPosition?.x : secondPosition?.y).toBe(vertical ? 7 : 5);
+  await page.getByRole("button", { name: "跳到结算" }).click();
+  const result = page.getByRole("dialog", { name: "战斗结算" });
+  await expect(result).toBeVisible({ timeout: 35_000 });
+  await expect(result.getByRole("status")).toHaveText(/我方获胜/);
+  await expect(result.locator("[data-result-rewards]")).toContainText(/金币.*队伍经验/);
+  await expect(battlefield).toBeHidden();
+  const pickFeat = result.getByRole("button", { name: "选择专长" });
+  await expectOneScreen(page, result, pickFeat);
+  await pickFeat.click();
+
+  const upgrade = page.getByRole("dialog", { name: "队伍升级" });
+  await expect(result).toBeHidden();
+  await expect(upgrade).toBeVisible();
+  const after = await snapshot(page);
+  const options = after.rewardState?.options ?? [];
+  expect(options.length).toBeGreaterThan(0);
+  await expect(upgrade.locator(".reward-card")).toHaveCount(options.length);
+  const skip = upgrade.getByRole("button", { name: "跳过本次升级" });
+  expect(await upgrade.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  await expectOneScreen(page, upgrade, skip);
+  await page.keyboard.press("Escape");
+  await expect(upgrade).toBeVisible();
+  expect(after.phase).toBe("reward");
+  expect(after.rewardState?.kind).toBe("feat_levelup");
+  expect(after.partyExp).toBeGreaterThan(before.partyExp);
+  expect(after.gold).toBeGreaterThanOrEqual(before.gold);
+  expect(after.lastBattleSummary?.won).toBe(true);
+
+  const totalLevel = after.team.reduce((total, hero) => total + hero.level, 0);
+  await upgrade.locator(".reward-card").first().click();
+  await expect.poll(async () => (await snapshot(page)).team.reduce((total, hero) => total + hero.level, 0))
+    .toBeGreaterThan(totalLevel);
+  for (let i = 0; i < 5; i += 1) {
+    if ((await snapshot(page)).rewardState?.kind !== "feat_levelup") break;
+    await skip.click();
+  }
+  await expect(upgrade).toBeHidden();
+  await expect(page.getByRole("heading", { name: "选择房门" })).toBeVisible();
+  const exploration = page.getByRole("group", { name: "探索房间" });
+  await expect(exploration).toHaveAttribute("data-room-id", String(room.id));
+  if (encounter.roomEntrySide) await expect(exploration).toHaveAttribute("data-entry-side", encounter.roomEntrySide);
+  await expect(exploration.locator('[data-wall="true"]')).toHaveCount(2);
+  await expect(exploration.locator(".grid-room-door")).toHaveCount(openCount);
+  expect(errors).toEqual([]);
+});
+
+test("leaving by the west door deploys the party at the east door of an encounter", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?seed=3");
+  await page.locator('[data-room-edge="west"] button').click();
+  await page.getByRole("button", { name: "穿过西门" }).click();
+
+  const battlefield = page.getByRole("group", { name: "战斗房间" });
+  await expect(battlefield).toHaveAttribute("data-entry-side", "east");
+  await expect(battlefield.locator('[data-room-edge="east"] .grid-room-door')).toHaveAttribute("data-entry", "true");
+  const entrance = battlefield.locator('[data-room-edge="east"][data-wall-edge="east"] .grid-room-door');
+  const chosen = battlefield.locator('[data-cell="H6"]');
+  const opposed = battlefield.locator('[data-cell="A6"]');
+  expect((await entrance.boundingBox())!.x).toBeGreaterThan((await chosen.boundingBox())!.x);
+  expect((await chosen.boundingBox())!.x).toBeGreaterThan((await opposed.boundingBox())!.x);
+  await expect(battlefield.locator('[data-deploy="true"][data-cell="H6"]')).toBeEnabled();
+  await expect(battlefield.locator('[data-deploy="false"][data-cell="A6"]')).toBeDisabled();
+  const before = await snapshot(page);
+  expect(before.battleSnapshot?.leftTeam.every((unit) => (unit.gridPosition?.x ?? 0) >= 7)).toBe(true);
+  expect(before.battleSnapshot?.rightTeam.every((unit) => (unit.gridPosition?.x ?? 8) <= 2)).toBe(true);
+
+  await battlefield.locator('[data-cell="H6"]').click();
+  await page.getByRole("button", { name: "预演首轮" }).click();
+  await expect(page.locator("[data-opening] li").first()).toBeVisible();
+  await page.getByRole("button", { name: "开始自动战斗" }).click();
+  const deployed = await snapshot(page);
+  expect(deployed.battleSnapshot?.leftTeam[0]?.gridPosition).toEqual({ x: 8, y: 6 });
+});
+
+test("the entrance south door reaches the north door of the next battle room", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?seed=2");
+  const exit = page.locator('[data-room-edge="south"][data-wall-edge="south"] button');
+  await expect(exit).toHaveAttribute("data-node-id", "1002");
+  await exit.click();
+  await page.getByRole("button", { name: "穿过南门" }).click();
+
+  const room = page.getByRole("group", { name: "战斗房间" });
+  const door = room.locator('[data-room-edge="north"][data-wall-edge="north"] [data-entry="true"]');
+  await expect(door).toHaveText("北门");
+  await expectOneScreen(page, room, door);
+  const allies = room.locator('[data-team="left"]').first();
+  const enemies = room.locator('[data-team="right"]').first();
+  expect((await door.boundingBox())!.y).toBeLessThan((await allies.boundingBox())!.y);
+  expect((await allies.boundingBox())!.y).toBeLessThan((await enemies.boundingBox())!.y);
+  const run = await snapshot(page);
+  expect(run.currentNodeId).toBe(1002);
+  expect(run.roomEntrySide).toBe("north");
+  expect(run.battleSnapshot?.leftTeam.every((hero) => hero.gridPosition && hero.gridPosition.y <= 2)).toBe(true);
+});

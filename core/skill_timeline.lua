@@ -113,8 +113,10 @@ local function ExecuteDueFrames(runtime)
             end
         end
 
-        BattleEvent.Publish(BattleVisualEvents.SKILL_TIMELINE_FRAME,
-            BattleVisualEvents.BuildSkillTimelineFrame(runtime.hero, runtime.skill, frameCopy, runtime.nextFrameIndex))
+        local visualFrame = BattleVisualEvents.BuildSkillTimelineFrame(runtime.hero, runtime.skill, frameCopy, runtime.nextFrameIndex)
+        local nextFrame = runtime.frames[runtime.nextFrameIndex + 1]
+        visualFrame.nextFrameMs = nextFrame and ((nextFrame.frame or 0) - (frame.frame or 0)) * FRAME_DURATION_MS or nil
+        BattleEvent.Publish(BattleVisualEvents.SKILL_TIMELINE_FRAME, visualFrame)
         runtime.nextFrameIndex = runtime.nextFrameIndex + 1
     end
 

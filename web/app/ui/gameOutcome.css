@@ -1,0 +1,32 @@
+dialog.game-outcome {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(680px, calc(100% - 32px));
+  height: min(650px, calc(100dvh - 32px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #827055;
+  border-radius: 13px;
+  color: #f4e8d4;
+  background: radial-gradient(ellipse at 50% 0%, #413b2c, #202a23 65%);
+  overflow: hidden;
+}
+
+dialog.game-outcome:not([open]) { display: none; }
+dialog.game-outcome::backdrop { background: #0e120fce; }
+.game-outcome :focus-visible { outline: 2px solid #efca89; outline-offset: 2px; }
+
+@media (max-width: 720px) {
+  dialog.game-outcome {
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+}

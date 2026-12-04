@@ -224,7 +224,9 @@ end
 local function pickAnotherAliveEnemy(hero, excludedTarget)
     local BattleFormation = require("modules.battle_formation")
     local excludedId = tonumber(excludedTarget and (excludedTarget.instanceId or excludedTarget.id)) or 0
-    for _, enemy in ipairs(BattleFormation.GetEnemyTeam(hero) or {}) do
+    local BattleSkill = require("modules.battle_skill")
+    local enemies = BattleSkill.GetGridEnemyTargets(hero) or BattleFormation.GetEnemyTeam(hero) or {}
+    for _, enemy in ipairs(enemies) do
         local enemyId = tonumber(enemy and (enemy.instanceId or enemy.id)) or 0
         if isAlive(enemy) and enemyId ~= excludedId then
             return enemy
@@ -544,9 +546,11 @@ function BuildPassiveCommon.CreateExtraAttackPassive(context, opts)
         if (tonumber(extraParam.damageDealt) or 0) > 0 and type(options.onPrimaryHit) == "function" then
             options.onPrimaryHit(hero, target, runtime, extraParam)
         end
-        publishCombatLog(string.format("%s 触发额外攻击：对同一目标 %s 追加第二击",
-            hero.name or "Unknown",
-            target.name or "目标"))
+        if not extraParam.gridFeatSecondAttack then
+            publishCombatLog(string.format("%s 触发额外攻击：对同一目标 %s 追加第二击",
+                hero.name or "Unknown",
+                target.name or "目标"))
+        end
         local castExtra = {
             basicAttackActionToken = actionToken,
             basicAttackActionSource = extraParam.basicAttackActionSource or "normal_action",
@@ -568,7 +572,7 @@ function BuildPassiveCommon.CreateExtraAttackPassive(context, opts)
                 end
             end
         end
-        if suppressDefaultFollowUp then
+        if suppressDefaultFollowUp or extraParam.gridFeatSecondAttack then
             return
         end
         local BattleSkill = require("modules.battle_skill")
@@ -720,6 +724,11 @@ function BuildPassiveCommon.AfterBasicAttackResolved(hero, target, damage, damag
     runtime.lastBasicAttackRollHit = damageResult and damageResult.hit and damageResult.hit.hit == true or false
     runtime.lastBasicAttackCrit = damageResult and damageResult.isCrit == true or false
     runtime.lastBasicAttackTargetId = target and (target.instanceId or target.id) or nil
+    BuildPassiveCommon.ClearPendingBasicAttackModifiers(hero)
+end
+
+function BuildPassiveCommon.ClearPendingBasicAttackModifiers(hero)
+    local runtime = ensureRuntime(hero)
     runtime.pendingBasicAttackBonusDice = nil
     runtime.pendingBasicAttackIgnoreAc = nil
     runtime.pendingBasicAttackIgnoreAcLabel = nil

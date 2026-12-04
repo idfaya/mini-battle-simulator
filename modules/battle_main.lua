@@ -9,6 +9,7 @@ local BattleTimer = require("core.battle_timer")
 local BattleEvent = require("core.battle_event")
 local BattleMath = require("core.battle_math")
 local BattleFormation = require("modules.battle_formation")
+local BattleGrid = require("modules.battle_grid")
 local BattleActionOrder = require("modules.battle_action_order")
 local BattleAttribute = require("modules.battle_attribute")
 local BattleSkill = require("modules.battle_skill")
@@ -489,7 +490,9 @@ local function HasFrontlinePressure(hero, threshold)
     for _, ally in ipairs(Formation.GetFriendTeam(hero) or {}) do
         if ally and ally.isAlive and not ally.isDead then
             local wpType = tonumber(ally.wpType) or 0
-            if wpType > 0 and wpType <= 3 and GetTargetHpRatio(ally) <= threshold then
+            local behind = BattleGrid.IsBehindFrontline(ally)
+            local front = behind == false or (behind == nil and wpType > 0 and wpType <= 3)
+            if front and GetTargetHpRatio(ally) <= threshold then
                 return true
             end
         end
@@ -1111,7 +1114,9 @@ end
 ---@return string|nil 结束原因
 local function CheckBattleEnd()
     -- 检查是否超过最大回合数
-    if currentRound >= MAX_BATTLE_ROUNDS then
+    local grid = battleBeginState and battleBeginState.battleGrid
+    local roundLimit = grid and tonumber(grid.maxRounds) or MAX_BATTLE_ROUNDS
+    if currentRound >= roundLimit then
         return true, "draw", "达到最大回合数限制"
     end
 
@@ -1447,6 +1452,104 @@ local function FinalizeHeroTurn(hero)
     BattleBuff.OnRoundEnd(hero)
 end
 
+local function StartSelectedHeroSkill(hero, actionState, skill, previewTargets, followUp)
+    if skill and skill.skillId then
+        previewTargets = previewTargets or {}
+        local primaryTarget = previewTargets[1]
+        local targetId = primaryTarget and (primaryTarget.instanceId or primaryTarget.id) or nil
+        PublishEnemyActionTrace("enemy_execute_target", hero, {
+            skillId = skill.skillId,
+            skillName = skill.name,
+            targetId = targetId,
+            targetCount = #previewTargets,
+        })
+        Logger.Log(string.format("[DBG enemy-target-preview] actor=%s actorId=%s isLeft=%s targetId=%s targetCount=%d",
+            tostring(hero.name), tostring(hero.instanceId), tostring(hero.isLeft), tostring(targetId), #previewTargets))
+        if not primaryTarget then
+            PublishEnemyActionTrace("enemy_execute_no_target", hero, {
+                skillId = skill.skillId,
+                skillName = skill.name,
+            })
+            return false
+        end
+
+        PublishEnemyActionTrace("enemy_execute_target_resolved", hero, {
+            skillId = skill.skillId,
+            skillName = skill.name,
+            targetId = targetId,
+            targetName = primaryTarget.name,
+            targetIsLeft = primaryTarget.isLeft,
+            targetHp = primaryTarget.hp,
+            targetCount = #previewTargets,
+        })
+        Logger.Log(string.format("[行动]   %s 对 %s 使用技能 [%s] (previewTargets=%d)",
+            hero.name or "Unknown",
+            primaryTarget.name or "Unknown",
+            skill.name or tostring(skill.skillId),
+            #previewTargets))
+
+        local featSecondAttack = not followUp and actionState and BattleGrid.Position(hero)
+            and skill.skillType == E_SKILL_TYPE_NORMAL and BattleSkill.GetGridBasicAttackCount(hero) > 1
+        if featSecondAttack then
+            actionState.gridBasicAttackSkill = skill
+            actionState.gridBasicAttackTarget = primaryTarget
+        end
+        if actionState then actionState.completed = false end
+        -- 执行技能，目标交还给技能系统按 targetsSelections 决定
+        local started = BattleSkill.StartSkillCastInSeq(hero, nil, skill.skillId, function(success, result)
+            if actionState then
+                actionState.timelineSucceeded = success
+                actionState.timelineResult = result
+                actionState.completed = true
+            end
+        end, {
+            resolvedTargets = previewTargets,
+            gridFeatSecondAttack = featSecondAttack == true,
+            basicAttackIsFollowUp = followUp == true,
+        })
+        PublishEnemyActionTrace("enemy_execute_start_skill", hero, {
+            skillId = skill.skillId,
+            skillName = skill.name,
+            targetId = targetId,
+            targetName = primaryTarget.name,
+            targetCount = #previewTargets,
+            started = started,
+        })
+        if started then
+            if actionState then
+                actionState.waitingForTimeline = true
+            end
+            return true
+        end
+        PublishEnemyActionTrace("enemy_execute_start_failed", hero, {
+            skillId = skill.skillId,
+            skillName = skill.name,
+            targetId = targetId,
+            targetName = primaryTarget.name,
+            targetCount = #previewTargets,
+        })
+    end
+
+    return false
+end
+
+local function ContinueGridBasicAttack(actionState)
+    if not actionState.gridBasicAttackSkill or actionState.gridBasicAttackFollowUp or not actionState.timelineSucceeded then
+        return false
+    end
+    local hero, skill = actionState.hero, actionState.gridBasicAttackSkill
+    if not hero.isAlive or hero.isDead then return false end
+
+    local target = actionState.gridBasicAttackTarget
+    if not BattleSkill.CanBasicAttackTarget(hero, target, skill) then
+        target = BattleSkill.SelectTarget(hero, skill)[1]
+    end
+    if not target then return false end
+
+    actionState.gridBasicAttackFollowUp = true
+    return StartSelectedHeroSkill(hero, actionState, skill, { target }, true)
+end
+
 function BattleMain.ExecuteHeroAction(hero, actionState)
     if not hero or not hero.isAlive then
         return false
@@ -1458,6 +1561,7 @@ function BattleMain.ExecuteHeroAction(hero, actionState)
         return false
     end
 
+    BattleGrid.BeginTurn(hero, BattleSkill.GetGridMovementBudget(hero))
     local pendingCast = hero.__pendingCast
     if pendingCast and (tonumber(pendingCast.remainTurns) or 0) <= 0 then
         local resolvedTargets = {}
@@ -1531,80 +1635,23 @@ function BattleMain.ExecuteHeroAction(hero, actionState)
     -- 智能选择可用技能
     local skill, previewTargets = SelectAvailableSkill(hero)
     if not skill then
-        Logger.LogWarning(string.format("[ExecuteHeroAction] %s 没有可用技能，跳过行动", hero.name or "Unknown"))
-        PublishEnemyActionTrace("enemy_execute_no_skill", hero, {})
-        return false
-    end
-    
-    if skill and skill.skillId then
-        previewTargets = previewTargets or {}
-        local primaryTarget = previewTargets[1]
-        local targetId = primaryTarget and (primaryTarget.instanceId or primaryTarget.id) or nil
-        PublishEnemyActionTrace("enemy_execute_target", hero, {
-            skillId = skill.skillId,
-            skillName = skill.name,
-            targetId = targetId,
-            targetCount = #previewTargets,
-        })
-        Logger.Log(string.format("[DBG enemy-target-preview] actor=%s actorId=%s isLeft=%s targetId=%s targetCount=%d",
-            tostring(hero.name), tostring(hero.instanceId), tostring(hero.isLeft), tostring(targetId), #previewTargets))
-        if not primaryTarget then
-            PublishEnemyActionTrace("enemy_execute_no_target", hero, {
-                skillId = skill.skillId,
-                skillName = skill.name,
-            })
-            return false
-        end
-
-        PublishEnemyActionTrace("enemy_execute_target_resolved", hero, {
-            skillId = skill.skillId,
-            skillName = skill.name,
-            targetId = targetId,
-            targetName = primaryTarget.name,
-            targetIsLeft = primaryTarget.isLeft,
-            targetHp = primaryTarget.hp,
-            targetCount = #previewTargets,
-        })
-        Logger.Log(string.format("[行动]   %s 对 %s 使用技能 [%s] (previewTargets=%d)",
-            hero.name or "Unknown",
-            primaryTarget.name or "Unknown",
-            skill.name or tostring(skill.skillId),
-            #previewTargets))
-
-        -- 执行技能，目标交还给技能系统按 targetsSelections 决定
-        local started = BattleSkill.StartSkillCastInSeq(hero, nil, skill.skillId, function(success, result)
+        local movement = BattleSkill.MoveIntoBasicAttackRange(hero)
+        if movement then
+            movement.heroId = hero.instanceId
+            movement.heroName = hero.name
+            BattleEvent.Publish("GridUnitMoved", movement)
             if actionState then
-                actionState.timelineSucceeded = success
-                actionState.timelineResult = result
-                actionState.completed = true
+                actionState.moveRemainingMs = 160 + #movement.path * 80
+                return true
             end
-        end, {
-            resolvedTargets = previewTargets,
-        })
-        PublishEnemyActionTrace("enemy_execute_start_skill", hero, {
-            skillId = skill.skillId,
-            skillName = skill.name,
-            targetId = targetId,
-            targetName = primaryTarget.name,
-            targetCount = #previewTargets,
-            started = started,
-        })
-        if started then
-            if actionState then
-                actionState.waitingForTimeline = true
-            end
-            return true
+            skill, previewTargets = SelectAvailableSkill(hero)
+        else
+            Logger.LogWarning(string.format("[ExecuteHeroAction] %s 没有可用技能，跳过行动", hero.name or "Unknown"))
+            PublishEnemyActionTrace("enemy_execute_no_skill", hero, {})
         end
-        PublishEnemyActionTrace("enemy_execute_start_failed", hero, {
-            skillId = skill.skillId,
-            skillName = skill.name,
-            targetId = targetId,
-            targetName = primaryTarget.name,
-            targetCount = #previewTargets,
-        })
     end
 
-    return false
+    return StartSelectedHeroSkill(hero, actionState, skill, previewTargets)
 end
 
 function BattleMain.CompleteHeroAction(actionState)
@@ -1614,8 +1661,12 @@ function BattleMain.CompleteHeroAction(actionState)
     end
 
     local hero = actionState.hero
+    if actionState.gridBasicAttackSkill then
+        require("skills.build_passive_common").ClearPendingBasicAttackModifiers(hero)
+    end
     BattlePassiveSkill.RunSkillOnSelfTurnEnd(hero)
     FinalizeHeroTurn(hero)
+    BattleGrid.EndTurn(hero)
 
     BattleActionOrder.OnHeroActionFinish(hero)
 
@@ -1661,8 +1712,20 @@ function BattleMain.Update(deltaMs)
     -- 如果未暂停，执行战斗逻辑
     if not isPaused then
         if currentAction then
-            if currentAction.waitingForTimeline and not SkillTimeline.IsRunning() and currentAction.completed then
-                BattleMain.CompleteHeroAction(currentAction)
+            if currentAction.moveRemainingMs then
+                currentAction.moveRemainingMs = currentAction.moveRemainingMs - math.max(0, deltaMs or 0)
+                if currentAction.moveRemainingMs <= 0 then
+                    local hero = currentAction.hero
+                    currentAction.moveRemainingMs = nil
+                    local skill, targets = SelectAvailableSkill(hero)
+                    if not StartSelectedHeroSkill(hero, currentAction, skill, targets) then
+                        BattleMain.CompleteHeroAction(currentAction)
+                    end
+                end
+            elseif currentAction.waitingForTimeline and not SkillTimeline.IsRunning() and currentAction.completed then
+                if not ContinueGridBasicAttack(currentAction) then
+                    BattleMain.CompleteHeroAction(currentAction)
+                end
             end
             return
         end

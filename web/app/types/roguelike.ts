@@ -1,4 +1,4 @@
-import type { BattleCommand, BattleEvent, BattleSnapshot } from "./battle";
+import type { BattleCommand, BattleEvent, BattleSnapshot, RoomSide } from "./battle";
 
 export type RunPhase =
   | "map"
@@ -214,12 +214,18 @@ export type LastBattleSummary = {
   earnedGold: number;
   expReward?: number;
   equipmentDropCount?: number;
+  blessingDropCount?: number;
   battleNodeId?: number;
   levelUps?: BattleLevelUpSummary[];
   result?: {
     winner?: string;
     reason?: string;
   };
+};
+
+export type RunBattleSettlement = {
+  summary?: LastBattleSummary;
+  rewardKind?: string;
 };
 
 export type EventSkillCheckState = {
@@ -425,6 +431,7 @@ export type RunSnapshot = {
   hiddenFloorActive?: boolean;
   hiddenFloorCleared?: boolean;
   hiddenFloorStairRoomId?: number | null;
+  roomEntrySide?: RoomSide;
   currentNodeId: number | null;
   maxHeroCount: number;
   partyLevel: number;

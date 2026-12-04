@@ -622,8 +622,8 @@ local fighterTree = {
     {key="c_fighter_guard_grandmaster", classId=2, level=10, slot="C", prereqs={F.fighter_T2}, isCapstone=true, name="护卫大师", desc="护卫成功（替友军承担一次攻击）时，你回复 1d6 生命。",
         effects={{type="modify_skill", skill=80002005, add={guardHealOnSuccess=true}}}},
     -- 连击线（由回气根节点外放）
-    {key="b_fighter_combo_basic", classId=2, level=2, slot="B", prereqs={F.fighter_R}, name="连击基础", desc="主动使用基础武器攻击命中时，立即对同一目标追加 1 次连击；反击与护卫反击不触发连击。",
-        effects={{type="grant_skill", skill=80002109}}},
+    {key="b_fighter_combo_basic", classId=2, level=2, slot="B", prereqs={F.fighter_R}, name="连击基础", desc="格子战中，普通攻击动作追加 1 次基础武器攻击。原目标倒下时，可改打另一名在射程内的敌人。",
+        effects={{type="grant_skill", skill=80002109}, {type="modify_skill", skill=80002109, add={classMods={gridBasicAttackBonus=1}}}}},
     {key="b_fighter_combo_plus", classId=2, level=4, slot="B", prereqs={F.fighter_R}, name="连击熟练", desc="连击 hit +1。",
         effects={{type="modify_skill", skill=80002109, add={extraAttackBonusHit=1}}}},
     {key="j_fighter_combo_master", classId=2, level=6, slot="J", prereqs={F.fighter_R}, name="连击精通", desc="连击额外造成 +1d6 伤害。",
@@ -650,6 +650,8 @@ local monkTree = {
         effects={{type="modify_skill", skill=80003015, add={bonusHealDice="1d4"}}}},
     {key="c_monk_combo_grandmaster", classId=3, level=10, slot="C", prereqs={F.monk_R}, requireAllPrerequisites=true, isCapstone=true, name="无懈可击", desc="每回合第一次受到的伤害全免。",
         effects={{type="modify_skill", skill=80003101, add={flawlessFirstHitImmune=true}}}},
+    {key="b_monk_mobility", classId=3, level=2, slot="B", prereqs={F.monk_R}, name="身法修习", desc="格子战中，每回合可多移动 1 格。",
+        effects={{type="modify_skill", skill=80003011, add={classMods={gridMovementBonus=1}}}}},
 }
 
 -- Rogue 盗贼 (classId=1)
@@ -686,6 +688,8 @@ local rangerTree = {
         effects={{type="modify_skill", skill=80005102, add={onHitAcBonus=1}}}},
     {key="j_ranger_defense_master", classId=5, level=6, slot="J", prereqs={F.ranger_R}, requireAllPrerequisites=true, name="防守精通", desc="受到伤害后，伤害减免 +2 持续到当前回合结束。",
         effects={{type="modify_skill", skill=80005102, add={onDamageReductionFlat=2}}}},
+    {key="b_ranger_extra_attack", classId=5, level=6, slot="B", prereqs={F.ranger_R}, name="额外攻击", desc="格子战中，普通攻击动作追加 1 次远程基础攻击。",
+        effects={{type="modify_skill", skill=80005011, add={classMods={gridBasicAttackBonus=1}}}}},
 }
 
 -- Paladin 圣武士 (classId=4)
@@ -702,8 +706,8 @@ local paladinTree = {
         effects={{type="modify_skill", skill=80004102, add={classMods={paladinAuraRangeDelta=1}}}}},
     {key="c_paladin_smite_master", classId=4, level=10, slot="C", prereqs={F.paladin_T1}, isCapstone=true, name="惩戒大师", desc="破邪斩额外对相邻目标造成一次武器伤害 +1d8 光耀。",
         effects={{type="modify_skill", skill=80004014, add={splitAdjacentTargets=2, splitBonusDice="1d8"}}}},
-    {key="b_paladin_combo_basic", classId=4, level=2, slot="B", prereqs={F.paladin_R}, name="连击基础", desc="主动使用圣武打击时，立即对同一目标追加 1 次连击；连击不再触发连击。",
-        effects={{type="grant_skill", skill=80004103}}},
+    {key="b_paladin_combo_basic", classId=4, level=2, slot="B", prereqs={F.paladin_R}, name="连击基础", desc="格子战中，普通攻击动作追加 1 次圣武打击。原目标倒下时，可改打另一名在射程内的敌人。",
+        effects={{type="grant_skill", skill=80004103}, {type="modify_skill", skill=80004103, add={classMods={gridBasicAttackBonus=1}}}}},
 }
 
 -- Cleric 牧师 (classId=6)
@@ -812,6 +816,10 @@ local barbarianTree = {
         effects={{type="modify_skill", skill=80010101, add={onKillHealDice="1d8"}}}},
     {key="c_barbarian_strike_master", classId=10, level=10, slot="C", prereqs={F.barbarian_T1}, requireAllPrerequisites=true, isCapstone=true, name="顺劈斩目标+1", desc="顺劈斩额外目标 +1。",
         effects={{type="modify_skill", skill=80010013, add={frontRowSplitDelta=1}}}},
+    {key="b_barbarian_mobility", classId=10, level=4, slot="B", prereqs={F.barbarian_R}, name="快速移动", desc="格子战中，每回合可多移动 1 格。",
+        effects={{type="modify_skill", skill=80010011, add={classMods={gridMovementBonus=1}}}}},
+    {key="b_barbarian_extra_attack", classId=10, level=6, slot="B", prereqs={F.barbarian_R}, name="额外攻击", desc="格子战中，普通攻击动作追加 1 次狂斧劈砍。",
+        effects={{type="modify_skill", skill=80010011, add={classMods={gridBasicAttackBonus=1}}}}},
 }
 
 local TreeFeatGroups = { fighterTree, monkTree, rogueTree, rangerTree, paladinTree, clericTree, sorcererTree, wizardTree, warlockTree, barbarianTree }

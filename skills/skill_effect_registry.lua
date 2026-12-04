@@ -97,10 +97,13 @@ local function ResolveFriendTargets(hero, targets)
     return CollectAliveHeroes(BattleFormation.GetFriendTeam(hero) or {})
 end
 
-local function ResolveEnemyTargets(hero, targets)
+local function ResolveEnemyTargets(hero, targets, skill)
     if targets and #targets > 0 then
         return CollectAliveHeroes(targets)
     end
+    local BattleSkill = require("modules.battle_skill")
+    local gridTargets = BattleSkill.GetGridEnemyTargets(hero, skill)
+    if gridTargets then return gridTargets end
     local BattleFormation = require("modules.battle_formation")
     return CollectAliveHeroes(BattleFormation.GetEnemyTeam(hero) or {})
 end
@@ -311,11 +314,15 @@ local function ApplyChainLightningDirect(hero, hitCount, diceExpr, opts)
     local BattleBuff = require("modules.battle_buff")
     local BattleFormation = require("modules.battle_formation")
     local BattleSkill = require("modules.battle_skill")
+    local BattleGrid = require("modules.battle_grid")
     local BattleDmgHeal = require("modules.battle_dmg_heal")
     opts = type(opts) == "table" and opts or {}
     local totalDamage = 0
     local pickedIds = {}
     local firstTarget = opts.firstTarget
+    local previous = opts.anchorTarget
+    local gridTargets = not previous and BattleSkill.GetGridEnemyTargets(hero, opts.skill)
+    local enemies = gridTargets or BattleFormation.GetEnemyTeam(hero) or {}
     local preferMarked = opts.preferMarked == true
     local damageMultiplier = tonumber(opts.damageMultiplier) or 1
     for _, excludedId in ipairs(opts.excludeTargetIds or {}) do
@@ -323,7 +330,7 @@ local function ApplyChainLightningDirect(hero, hitCount, diceExpr, opts)
     end
     for hitIndex = 1, hitCount do
         local target = nil
-        if hitIndex == 1 and firstTarget and not firstTarget.isDead then
+        if hitIndex == 1 and firstTarget and not firstTarget.isDead and BattleGrid.CanChain(previous, firstTarget) ~= false then
             local firstId = tonumber(firstTarget.instanceId or firstTarget.id) or 0
             if firstId == 0 or not pickedIds[firstId] then
                 target = firstTarget
@@ -332,9 +339,10 @@ local function ApplyChainLightningDirect(hero, hitCount, diceExpr, opts)
         if not target then
             local marked = {}
             local normal = {}
-            for _, enemy in ipairs(BattleFormation.GetEnemyTeam(hero) or {}) do
+            for _, enemy in ipairs(previous and BattleFormation.GetEnemyTeam(hero) or enemies) do
                 local enemyId = tonumber(enemy and (enemy.instanceId or enemy.id)) or 0
-                if enemy and not enemy.isDead and not pickedIds[enemyId] then
+                if enemy and not enemy.isDead and not pickedIds[enemyId]
+                    and BattleGrid.CanChain(previous, enemy) ~= false then
                     normal[#normal + 1] = enemy
                     if preferMarked and BattleBuff.GetBuff(enemy, 890001) then
                         marked[#marked + 1] = enemy
@@ -347,6 +355,7 @@ local function ApplyChainLightningDirect(hero, hitCount, diceExpr, opts)
             end
         end
         if target and not target.isDead then
+            previous = target
             pickedIds[tonumber(target.instanceId or target.id) or 0] = true
             local damageResult = BattleSkill.ResolveScaledDamage(hero, target, {
                 skipCheck = true,
@@ -520,7 +529,7 @@ function SkillEffectRegistry.RegisterBuiltins()
         local BattleSkill = require("modules.battle_skill")
         local BattleBuff = require("modules.battle_buff")
         local BattleDmgHeal = require("modules.battle_dmg_heal")
-        local targets = ResolveEnemyTargets(ctx.hero, frameCopy.targets or (ctx and ctx.targets) or {})
+        local targets = ResolveEnemyTargets(ctx.hero, frameCopy.targets or (ctx and ctx.targets) or {}, ctx.skill)
         local total = 0
         for _, enemy in ipairs(targets) do
             local stacks = enemy and BattleBuff.GetBuffStackNumBySubType(enemy, 850001) or 0
@@ -650,7 +659,7 @@ function SkillEffectRegistry.RegisterBuiltins()
                 end
                 if type(splashAdjacentDice) == "string" and splashAdjacentDice ~= "" then
                     local BattleSkill = require("modules.battle_skill")
-                    local splashTargets = BattleSkill.ExpandAreaTargets(t, { includeRow = true, includeColumn = false })
+                    local splashTargets = BattleSkill.ExpandAreaTargets(t, { includeRow = true, includeColumn = false, gridAdjacent = true })
                     for _, splashTarget in ipairs(splashTargets or {}) do
                         local splashId = splashTarget and (splashTarget.instanceId or splashTarget.id) or nil
                         if splashTarget and not splashTarget.isDead and splashId and splashId ~= targetId then
@@ -768,7 +777,7 @@ function SkillEffectRegistry.RegisterBuiltins()
         -- §6 aoeRadiusDelta：在原有命中目标外按 delta 数量扩展额外敌人。
         local skillId = ctx.skill and ctx.skill.skillId or 0
         local extra = getSkillModInt(ctx.hero, skillId, "aoeRadiusDelta") + getClassModInt(ctx.hero, "aoeRadiusDelta")
-        if extra > 0 then
+        if extra > 0 and not frameCopy.gridOrigin then
             local BattleFormation = require("modules.battle_formation")
             local existing = {}
             for _, t in ipairs(targets) do
@@ -967,6 +976,7 @@ function SkillEffectRegistry.RegisterBuiltins()
         local total = 0
         local seen = {}
         local markedHits = 0
+        local chainAnchor
         local hitTargetIds = {}
         local skillId = ctx.skill and ctx.skill.skillId or 0
         for _, t in ipairs(frameCopy.targets or {}) do
@@ -977,6 +987,7 @@ function SkillEffectRegistry.RegisterBuiltins()
                 local wasMarked = frameCopy.__staticMarkedTargets and frameCopy.__staticMarkedTargets[t.instanceId or t.id]
                 if wasMarked then
                     markedHits = markedHits + 1
+                    chainAnchor = chainAnchor or t
                     total = total + ApplyWarlockStaticMarkPayout(ctx.hero, t, ctx.skill)
                     total = total + ApplyDirectSpellDamage(ctx.hero, t, p.bonusDice or "1d8", "thunder", ctx.skill)
                     BattleBuff.DelBuffBySubType(t, 890001)
@@ -997,6 +1008,8 @@ function SkillEffectRegistry.RegisterBuiltins()
             if extraChains > 0 then
                 total = total + ApplyChainLightningDirect(ctx.hero, extraChains, "1d6+1", {
                     preferMarked = true,
+                    anchorTarget = chainAnchor,
+                    skill = ctx.skill,
                     damageMultiplier = 0.5,
                     excludeTargetIds = hitTargetIds,
                 })
@@ -1021,7 +1034,7 @@ function SkillEffectRegistry.RegisterBuiltins()
 
     SkillEffectRegistry.Register("set_targets_all_alive_enemies", function(ctx, frameCopy)
         local BattleSkill = require("modules.battle_skill")
-        local targets = BattleSkill.SelectAllAliveTargets(ctx.hero) or {}
+        local targets = BattleSkill.SelectAllAliveTargets(ctx.hero, ctx.skill) or {}
         frameCopy.targets = targets
         return { targets = targets }
     end)
@@ -1038,12 +1051,21 @@ function SkillEffectRegistry.RegisterBuiltins()
     SkillEffectRegistry.Register("expand_area_targets", function(ctx, frameCopy, _, spec)
         local BattleSkill = require("modules.battle_skill")
         local p = type(spec) == "table" and spec.param or {}
-        local anchor = (frameCopy.targets and frameCopy.targets[1]) or (ctx.targets and ctx.targets[1]) or nil
+        local BattleGrid = require("modules.battle_grid")
+        local grid = BattleGrid.Position(ctx.hero)
+        local anchor = frameCopy.targets and frameCopy.targets[1]
+        if not grid and not anchor then anchor = ctx.targets and ctx.targets[1] end
         if not anchor then
             frameCopy.targets = {}
             return { targets = {} }
         end
+        local radius = 2
+        if grid then
+            radius = BattleSkill.GetGridAreaRadius(ctx.hero, ctx.skill)
+            frameCopy.gridOrigin, frameCopy.gridRadius = anchor, radius
+        end
         local area = BattleSkill.ExpandAreaTargets(anchor, {
+            gridRadius = radius,
             includeRow = p.includeRow ~= false,
             includeColumn = p.includeColumn == true,
         })
@@ -1053,7 +1075,7 @@ function SkillEffectRegistry.RegisterBuiltins()
 
     SkillEffectRegistry.Register("select_lowest_hp_enemy", function(ctx, frameCopy)
         local BattleSkill = require("modules.battle_skill")
-        local t = BattleSkill.SelectLowestHpEnemy(ctx.hero)
+        local t = BattleSkill.SelectLowestHpEnemy(ctx.hero, ctx.skill)
         if not t then
             frameCopy.targets = {}
             return { targets = {} }
@@ -1072,7 +1094,7 @@ function SkillEffectRegistry.RegisterBuiltins()
         hitCount = hitCount + getSkillModInt(ctx.hero, skillId, "chainCountDelta") + getClassModInt(ctx.hero, "chainCountDelta")
         local meta = Skill5eMeta.Get(skillId) or {}
         local diceExpr = meta.chainDice or "1d6+1"
-        local dmg = ApplyChainLightningDirect(ctx.hero, hitCount, diceExpr)
+        local dmg = ApplyChainLightningDirect(ctx.hero, hitCount, diceExpr, { skill = ctx.skill })
         local cur = tonumber(frameCopy.damage) or 0
         return { damage = cur + dmg }
     end)
@@ -1094,7 +1116,7 @@ function SkillEffectRegistry.RegisterBuiltins()
             hitCount = hitCount + getSkillModInt(ctx.hero, skillId, "chainCountDelta") + getClassModInt(ctx.hero, "chainCountDelta")
             local meta = Skill5eMeta.Get(skillId) or {}
             local diceExpr = meta.chainDice or "1d6+1"
-            local dmg = ApplyChainLightningDirect(ctx.hero, hitCount, diceExpr)
+            local dmg = ApplyChainLightningDirect(ctx.hero, hitCount, diceExpr, { skill = ctx.skill })
             local cur = tonumber(frameCopy.damage) or 0
             return { damage = cur + dmg }
         end
@@ -1134,7 +1156,7 @@ function SkillEffectRegistry.RegisterBuiltins()
         local meta = Skill5eMeta.Get(ctx.skill and ctx.skill.skillId or 0) or {}
         local diceExpr = meta.multiHitDice or meta.damageDice
         for _ = 1, hits do
-            local picked = BattleSkill.SelectRandomAliveEnemies(ctx.hero, 1)
+            local picked = BattleSkill.SelectRandomAliveEnemies(ctx.hero, 1, ctx.skill)
             local t = picked and picked[1] or nil
             if t and not t.isDead then
                 local damageResult = BattleSkill.ResolveScaledDamage(ctx.hero, t, {
@@ -1170,7 +1192,7 @@ function SkillEffectRegistry.RegisterBuiltins()
         if buffId <= 0 then
             return nil
         end
-        for _, enemy in ipairs(BattleFormation.GetEnemyTeam(ctx.hero) or {}) do
+        for _, enemy in ipairs(BattleSkill.GetGridEnemyTargets(ctx.hero, ctx.skill) or BattleFormation.GetEnemyTeam(ctx.hero) or {}) do
             if enemy and not enemy.isDead then
                 BattleSkill.ApplyBuffFromSkill(ctx.hero, enemy, buffId, ctx.skill)
             end
@@ -1210,7 +1232,7 @@ function SkillEffectRegistry.RegisterBuiltins()
         local BattleSkill = require("modules.battle_skill")
         local p = type(spec) == "table" and spec.param or {}
         local count = tonumber(p and p.count) or 1
-        local picked = BattleSkill.SelectRandomAliveEnemies(ctx.hero, count) or {}
+        local picked = BattleSkill.SelectRandomAliveEnemies(ctx.hero, count, ctx.skill) or {}
         frameCopy.targets = picked
         return { targets = picked }
     end)

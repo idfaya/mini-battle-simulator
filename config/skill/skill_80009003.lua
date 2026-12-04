@@ -40,6 +40,7 @@ end
 function skill_80009003.BuildTimeline(hero, targets, skill)
     local BattleFormation = require("modules.battle_formation")
     local BattleBuff = require("modules.battle_buff")
+    local BattleGrid = require("modules.battle_grid")
     local skillId = skill and skill.skillId or 80009003
     local preferMarked = hasSkillFlag(hero, skillId, "prioritizeMarkedTargets")
     local bonusFirstHopDice = getSkillModString(hero, skillId, "firstHopVsMarkBonusDice")
@@ -55,11 +56,14 @@ function skill_80009003.BuildTimeline(hero, targets, skill)
         picked[tonumber(firstTarget.instanceId or firstTarget.id) or 0] = true
     end
     while #chainTargets < totalHits do
+        local previous = chainTargets[#chainTargets]
+        local candidates = BattleFormation.GetEnemyTeam(hero) or {}
+        if not previous then candidates = require("modules.battle_skill").GetGridEnemyTargets(hero, skill) or candidates end
         local marked = {}
         local normal = {}
-        for _, enemy in ipairs(BattleFormation.GetEnemyTeam(hero) or {}) do
+        for _, enemy in ipairs(candidates) do
             local enemyId = tonumber(enemy and (enemy.instanceId or enemy.id)) or 0
-            if enemy and not enemy.isDead and not picked[enemyId] then
+            if enemy and not enemy.isDead and not picked[enemyId] and BattleGrid.CanChain(previous, enemy) ~= false then
                 normal[#normal + 1] = enemy
                 if BattleBuff.GetBuff(enemy, 890001) then
                     marked[#marked + 1] = enemy
@@ -118,6 +122,8 @@ function skill_80009003.BuildTimeline(hero, targets, skill)
             effect = "chain_lightning_arc",
             target = chainTarget,
             chainIndex = hitIndex,
+            gridOrigin = chainTargets[hitIndex - 1],
+            gridRadius = 3,
             bonusDamageDice = bonusDamageDice,
             tags = tags,
         })

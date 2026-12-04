@@ -2,10 +2,12 @@ import { LuaBattleHost } from "./lua/LuaBattleHost";
 import { CanvasRenderer } from "./render/CanvasRenderer";
 import { BattleStore } from "./state/battleStore";
 import { RunStore } from "./state/runStore";
-import type { BattleSetup, BattleSnapshot, UnitState } from "./types/battle";
-import type { RunCardState, RunSnapshot } from "./types/roguelike";
+import type { BattleSetup, GridPoint } from "./types/battle";
+import type { RunSnapshot } from "./types/roguelike";
+import { bootstrapGridBattle, mountGridBattle } from "./ui/gridBattle";
 import { createControls, renderControls } from "./ui/domControls";
-import { createRunControls, renderBattleResultStageOverlay, renderRunControls } from "./ui/runControls";
+import { roomConnections } from "./ui/expeditionMap";
+import { createRunControls, renderRunControls } from "./ui/runControls";
 
 const BATTLE_ENTRANCE_HOLD_MS = 760;
 
@@ -14,6 +16,11 @@ export type AppHandle = {
 };
 
 export async function bootstrapApp(container: HTMLElement): Promise<AppHandle> {
+  const mode = new URLSearchParams(window.location.search).get("mode");
+  if (mode && ["auto-battle", "battle", "single-battle", "single"].includes(mode)) {
+    return bootstrapGridBattle(container);
+  }
+
   const shell = document.createElement("div");
   shell.className = "shell";
 
@@ -45,9 +52,7 @@ export async function bootstrapApp(container: HTMLElement): Promise<AppHandle> {
   const battleStore = new BattleStore();
   const runStore = new RunStore();
   const params = new URLSearchParams(window.location.search);
-  const mode = params.get("mode");
-  const standaloneBattleMode = mode === "battle";
-  const singleBattleMode = mode === "single-battle" || mode === "single";
+  const standaloneBattleMode = mode === "battle-debug";
 
   diagnostics.remove();
   stage.append(renderer.canvas);
@@ -124,7 +129,7 @@ export async function bootstrapApp(container: HTMLElement): Promise<AppHandle> {
   });
 
   try {
-    if (standaloneBattleMode || singleBattleMode) {
+    if (standaloneBattleMode) {
       await bootstrapStandaloneBattle(
         host,
         renderer,
@@ -135,7 +140,7 @@ export async function bootstrapApp(container: HTMLElement): Promise<AppHandle> {
         registerCleanup,
         isActive,
         {
-          singleBattleMode,
+          singleBattleMode: false,
           params,
         },
       );
@@ -143,14 +148,12 @@ export async function bootstrapApp(container: HTMLElement): Promise<AppHandle> {
     }
 
     await bootstrapRunMode(
+      container,
       host,
-      renderer,
       panelHost,
       stage,
-      battleStore,
       runStore,
       shell,
-      scheduleMobileBattleStageSync,
       registerCleanup,
       isActive,
       params,
@@ -328,43 +331,13 @@ async function bootstrapStandaloneBattle(
   rafId = requestAnimationFrame(frame);
 }
 
-function isAliveBattleUnit(unit: UnitState): boolean {
-  return unit.isAlive && unit.hp > 0;
-}
-
-function isFrontRowBattleUnit(unit: UnitState): boolean {
-  return unit.position >= 1 && unit.position <= 3;
-}
-
-function getTargetableUnits(snapshot: BattleSnapshot, card: RunCardState): UnitState[] {
-  if (card.targetSide === "none" || card.targetSide == null) {
-    return [];
-  }
-  if (card.targetSide === "self") {
-    const owner = snapshot.leftTeam.find((unit) => unit.id === String(card.ownerInstanceId ?? ""));
-    return owner && isAliveBattleUnit(owner) ? [owner] : [];
-  }
-
-  const sourcePool = card.targetSide === "ally" ? snapshot.leftTeam : snapshot.rightTeam;
-  let candidates = sourcePool.filter(isAliveBattleUnit);
-  if (card.targetSide !== "ally" && card.ignoreFrontProtection !== true) {
-    const frontCandidates = candidates.filter(isFrontRowBattleUnit);
-    if (frontCandidates.length > 0) {
-      candidates = frontCandidates;
-    }
-  }
-  return candidates;
-}
-
 async function bootstrapRunMode(
+  container: HTMLElement,
   host: LuaBattleHost,
-  renderer: CanvasRenderer,
   panelHost: HTMLDivElement,
   stage: HTMLDivElement,
-  battleStore: BattleStore,
   runStore: RunStore,
   shell: HTMLDivElement,
-  syncMobileBattleStageHeight: () => void,
   registerCleanup: (callback: () => void) => void,
   isActive: () => boolean,
   params: URLSearchParams,
@@ -373,155 +346,104 @@ async function bootstrapRunMode(
   const hasPinnedRunSeed = Number.isFinite(pinnedRunSeed) && pinnedRunSeed > 0;
   const allocateRunSeed = () => Math.max(1, Math.floor(Date.now() % 2147483647));
   let runSeed = hasPinnedRunSeed ? pinnedRunSeed : allocateRunSeed();
-  // Disable auto-ultimate by default in roguelike mode to keep early battles stable and reproducible.
-  let autoUltimate = false;
-  let battleSpeed = 1;
-  let runSnapshot: RunSnapshot | null = null;
-  let deferredPostBattleSnapshot: RunSnapshot | null = null;
-  let holdBattleResultScene = false;
-  let runUiDirty = true;
-  let battleIntroHoldUntil = 0;
-  let activeBattleKey = "";
-  let selectedRunCardUid: string | null = null;
+  const runConfig = () => ({ chapterId: 101, seed: runSeed, interactiveDeployment: true });
+  container.classList.add("expedition-host");
+  shell.classList.add("expedition-shell");
+  stage.hidden = true;
+  let encounter: AppHandle | null = null;
+  const encounterHost = document.createElement("div");
+  encounterHost.className = "grid-run-host";
 
-  const syncRunSnapshot = (snapshot: RunSnapshot) => {
-    runSnapshot = snapshot;
+  function closeEncounter() {
+    encounter?.cleanup();
+    encounter = null;
+    encounterHost.remove();
+    container.classList.remove("grid-demo-host");
+    shell.hidden = false;
+  }
+
+  function syncRunSnapshot(snapshot: RunSnapshot) {
+    if (!isActive()) return;
+    const previous = runStore.getState().snapshot;
     runStore.setSnapshot(snapshot);
-    runUiDirty = true;
-    if (selectedRunCardUid && !snapshot.cardBattle?.hand.some((card) => card.uid === selectedRunCardUid)) {
-      selectedRunCardUid = null;
-    }
-    if (snapshot.battleSnapshot) {
-      const battleKey = `${snapshot.currentNodeId ?? "node"}:${snapshot.battleSnapshot.leftTeam.map((unit) => unit.id).join(",")}__${snapshot.battleSnapshot.rightTeam.map((unit) => unit.id).join(",")}`;
-      if (battleKey !== activeBattleKey) {
-        activeBattleKey = battleKey;
-        battleIntroHoldUntil = performance.now() + BATTLE_ENTRANCE_HOLD_MS;
+    const initial = snapshot.battleSnapshot;
+    if (snapshot.phase !== "battle" || !initial) {
+      renderRunControls(runControls, snapshot, runStore.getState().logs);
+      if (previous?.phase !== snapshot.phase || previous?.currentNodeId !== snapshot.currentNodeId) {
+        container.scrollTop = 0;
       }
-      battleStore.setSnapshot(snapshot.battleSnapshot);
-      battleStore.setRunContext({
-        chapterLabel: `Act 1`,
-        nodeTitle:
-          snapshot.map?.nodes.find((node) => node.id === snapshot.currentNodeId)?.title ?? `Node ${snapshot.currentNodeId ?? "-"}`,
-        gold: snapshot.gold,
-          equipmentCount: snapshot.equipments.length,
-        blessingCount: snapshot.blessings.length,
-      });
-    } else {
-      activeBattleKey = "";
-      battleStore.setRunContext(null);
-    }
-  };
-
-  const castRunUltimate = async (heroId: string) => {
-    await host.queueRunBattleCommand({ type: "cast_ultimate", heroId });
-  };
-
-  const playRunCard = async (cardUid: string, targetId?: string) => {
-    const response = await host.playCard(cardUid, targetId);
-    if (response.accepted) {
-      if (response.events?.length) {
-        battleStore.appendEvents(response.events);
-      }
-      selectedRunCardUid = null;
-      syncRunSnapshot(await host.getRunSnapshot());
-    }
-  };
-
-  const getSelectedRunCard = () =>
-    runSnapshot?.cardBattle?.hand.find((card) => card.uid === selectedRunCardUid) ?? null;
-
-  const getSelectableTargetIds = () => {
-    const card = getSelectedRunCard();
-    if (!card || !runSnapshot?.battleSnapshot) {
-      return [];
-    }
-    return getTargetableUnits(runSnapshot.battleSnapshot, card).map((unit) => unit.id);
-  };
-
-  const updateCanvasTargeting = () => {
-    renderer.setSelectableTargetIds(getSelectableTargetIds());
-  };
-
-  const handleBattleCanvasPointerDown = (event: PointerEvent) => {
-    const card = getSelectedRunCard();
-    if (!card || !runSnapshot?.battleSnapshot || runSnapshot.phase !== "battle") {
       return;
     }
-    const picked = renderer.pickBattleUnit(event.clientX, event.clientY);
-    if (!picked || !getSelectableTargetIds().includes(picked.id)) {
-      return;
+    if (encounter) return;
+    if (runControls.eventDialog.open) runControls.eventDialog.close();
+
+    const rally = initial.leftTeam.map((unit): GridPoint => {
+      if (!unit.gridPosition) throw new Error("遭遇缺少部署位置");
+      return unit.gridPosition;
+    });
+    const entrySide = snapshot.roomEntrySide;
+    const vertical = entrySide === "north" || entrySide === "south";
+    const flank = rally.map((position, index) => vertical
+      ? { x: [2, 7, 1, 8][index], y: position.y }
+      : { x: position.x, y: [2, 5, 1, 6][index] });
+    const node = snapshot.map?.nodes.find((entry) => entry.id === snapshot.currentNodeId);
+    const walls = Array.isArray(initial.gridWalls) ? initial.gridWalls : [];
+    if (node) {
+      runControls.roomView = `${snapshot.chapterId}:${node.id}`;
+      runControls.encounterTerrain.set(runControls.roomView, walls);
     }
-    event.preventDefault();
-    void playRunCard(card.uid, picked.id);
-  };
-  renderer.canvas.addEventListener("pointerdown", handleBattleCanvasPointerDown);
-  registerCleanup(() => {
-    renderer.canvas.removeEventListener("pointerdown", handleBattleCanvasPointerDown);
-  });
+    shell.hidden = true;
+    container.classList.add("grid-demo-host");
+    container.append(encounterHost);
+    container.scrollTop = 0;
+    encounter = mountGridBattle(encounterHost, {
+      title: node?.title ?? "地牢遭遇",
+      doors: [...roomConnections(node, snapshot.map?.nodes ?? []).keys()],
+      entrySide,
+      useMapOrientation: true,
+      walls,
+      presets: { rally, flank },
+      initial,
+      start: (deployment) => host.deployRunGridBattle(deployment),
+      preview: (deployment) => host.previewRunGridBattle(deployment),
+      tick: () => host.tickRunGridBattle(),
+      onContinue: () => {
+        void host.getRunSnapshot().then((next) => {
+          if (!isActive()) return;
+          closeEncounter();
+          runControls.setScreen("map");
+          syncRunSnapshot(next);
+        }).catch((error) => {
+          const button = encounterHost.querySelector<HTMLButtonElement>("[data-start]");
+          if (button) button.disabled = false;
+          console.error(error);
+        });
+      },
+    });
+  }
 
-  const endRunTurn = async () => {
-    const response = await host.endTurn();
-    if (response.accepted) {
-      if (response.events?.length) {
-        battleStore.appendEvents(response.events);
-      }
+  const runControls = createRunControls({
+    onMoveToNode: async (nodeId) => {
+      const choice = await host.choosePath(nodeId);
+      if (!choice.accepted) return false;
+      const entry = await host.enterNode();
+      if (!entry.accepted) return false;
       syncRunSnapshot(await host.getRunSnapshot());
-    }
-  };
-
-  let runControls!: ReturnType<typeof createRunControls>;
-
-  const exitBattleScene = () => {
-    if (!deferredPostBattleSnapshot) {
-      return;
-    }
-    const nextSnapshot = deferredPostBattleSnapshot;
-    deferredPostBattleSnapshot = null;
-    holdBattleResultScene = false;
-    syncRunSnapshot(nextSnapshot);
-    runControls.setScreen("map");
-    shell.dataset.screen = "run-map";
-  };
-
-  const battleControls = createControls(
-    castRunUltimate,
-    async () => {},
-    (nextSpeed) => {
-      battleSpeed = nextSpeed;
-    },
-    (enabled) => {
-      autoUltimate = enabled;
-    },
-    {
-      level: 1,
-      heroCount: 3,
-      enemyCount: 3,
-      initialEnergy: 40,
-      speed: 1,
-    },
-    autoUltimate,
-    { showSetupPanel: false },
-  );
-
-  runControls = createRunControls({
-    onChooseNode: async (nodeId) => {
-      await host.choosePath(nodeId);
-      syncRunSnapshot(await host.getRunSnapshot());
-    },
-    onEnterNode: async () => {
-      await host.enterNode();
-      syncRunSnapshot(await host.getRunSnapshot());
+      return true;
     },
     onChooseEventOption: async (optionId) => {
-      await host.chooseEventOption(optionId);
+      const result = await host.chooseEventOption(optionId);
+      if (!result.accepted) throw new Error(result.reason ?? "事件选择失败");
       syncRunSnapshot(await host.getRunSnapshot());
     },
     onContinueEvent: async () => {
-      await host.continueEvent();
+      const result = await host.continueEvent();
+      if (!result.accepted) throw new Error(result.reason ?? "事件结算失败");
       syncRunSnapshot(await host.getRunSnapshot());
     },
     onChooseReward: async (index) => {
-      await host.chooseReward(index);
+      const result = await host.chooseReward(index);
+      if (!result.accepted) throw new Error(result.reason ?? "奖励选择失败");
       syncRunSnapshot(await host.getRunSnapshot());
     },
     onShopBuy: async (goodsId) => {
@@ -560,190 +482,18 @@ async function bootstrapRunMode(
       if (!hasPinnedRunSeed) {
         runSeed = allocateRunSeed();
       }
-      syncRunSnapshot(await host.restartRun({ chapterId: 101, seed: runSeed }));
+      const restarted = await host.restartRun(runConfig());
+      runStore.clearLogs();
+      runControls.roomView = null;
+      runControls.encounterTerrain.clear();
+      runControls.roomEvents.clear();
+      syncRunSnapshot(restarted);
     },
   });
-  stage.append(runControls.mapOverlay);
-
-  syncRunSnapshot(await host.startRun({ chapterId: 101, seed: runSeed }));
-
-  let rafId: number | null = null;
+  panelHost.replaceChildren(runControls.root);
   registerCleanup(() => {
-    if (rafId != null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
+    closeEncounter();
+    container.classList.remove("expedition-host");
   });
-
-  let lastFrame = performance.now();
-  let inFlight = false;
-  let lastBattleControlsSignature = "";
-  const frame = async (now: number) => {
-    if (!isActive()) {
-      return;
-    }
-    const delta = Math.min(120, now - lastFrame);
-    lastFrame = now;
-
-    if (runSnapshot?.phase === "battle" && now >= battleIntroHoldUntil && !inFlight) {
-      inFlight = true;
-      const previousPhase = runSnapshot.phase;
-      const previousBattleSnapshot = battleStore.getState().snapshot;
-      const { events, snapshot: liteSnapshot } = await host.tickRun(delta * battleSpeed);
-      inFlight = false;
-      if (!isActive()) {
-        return;
-      }
-
-      if (previousPhase === "battle" && liteSnapshot.phase !== "battle") {
-        // 战斗段结束：lite 快照不含 map/team/装备等字段，需要拉一次 full snapshot 给后续奖励/地图阶段使用。
-        const fullSnapshot = await host.getRunSnapshot();
-        if (!isActive()) {
-          return;
-        }
-        runSnapshot = fullSnapshot;
-        deferredPostBattleSnapshot = fullSnapshot;
-        holdBattleResultScene = true;
-        if (previousBattleSnapshot) {
-          battleStore.setSnapshot({
-            ...previousBattleSnapshot,
-            phase: "ended",
-            pendingCommands: 0,
-            result:
-              previousBattleSnapshot.result ??
-              {
-                winner: fullSnapshot.phase === "failed" ? "right" : "left",
-                reason: fullSnapshot.lastActionMessage || (fullSnapshot.phase === "failed" ? "battle_failed" : "battle_resolved"),
-              },
-          });
-        }
-      } else if (runSnapshot) {
-        // 战斗中：把 lite 快照合并到当前 runSnapshot，仅刷新战斗相关字段，
-        // 其余 map/team/装备/事件状态保持上一帧值，避免每帧全量序列化。
-        runSnapshot = {
-          ...runSnapshot,
-          phase: liteSnapshot.phase,
-          currentNodeId: liteSnapshot.currentNodeId,
-          lastActionMessage: liteSnapshot.lastActionMessage,
-          battleSnapshot: liteSnapshot.battleSnapshot,
-          cardLibrary: liteSnapshot.cardLibrary ?? runSnapshot.cardLibrary,
-          cardBattle: liteSnapshot.cardBattle,
-        };
-        if (selectedRunCardUid && !runSnapshot.cardBattle?.hand.some((card) => card.uid === selectedRunCardUid)) {
-          selectedRunCardUid = null;
-        }
-        runStore.setSnapshot(runSnapshot);
-        if (liteSnapshot.battleSnapshot) {
-          battleStore.setSnapshot(liteSnapshot.battleSnapshot);
-        }
-        runUiDirty = true;
-      }
-      battleStore.appendEvents(events);
-
-      const battleSnapshot = liteSnapshot.battleSnapshot;
-      if (autoUltimate && battleSnapshot && !battleSnapshot.result && battleSnapshot.pendingCommands === 0) {
-        const readyUnit = battleSnapshot.leftTeam.find((unit) => unit.isAlive && unit.ultimateReady);
-        if (readyUnit) {
-          await castRunUltimate(readyUnit.id);
-        }
-      }
-    }
-
-    const shouldRenderBattle = holdBattleResultScene || (runSnapshot?.phase === "battle" && runSnapshot.battleSnapshot);
-    if (shouldRenderBattle && battleStore.getState().snapshot) {
-      if (holdBattleResultScene) {
-        renderBattleResultStageOverlay(runControls, exitBattleScene);
-        lastBattleControlsSignature = "";
-      } else {
-        runControls.mapOverlay.classList.remove("is-active");
-        runControls.mapOverlay.classList.remove("run-map-overlay--modal");
-      }
-      if (panelHost.firstChild !== battleControls.root) {
-        panelHost.replaceChildren(battleControls.root);
-        lastBattleControlsSignature = "";
-        // 切换到战斗 HUD 时，把当前 hud 的 screen 同步到 shell，避免 CSS 失配
-        const currentScreen = battleControls.root.dataset.screen ?? "battle";
-        shell.dataset.screen = currentScreen;
-        syncMobileBattleStageHeight();
-      }
-      battleControls.root.classList.toggle("battle-ended", holdBattleResultScene);
-      updateCanvasTargeting();
-      renderer.renderBattle(battleStore.getState(), now);
-      const battleSnapshot = battleStore.getState().snapshot;
-      const battleLog = battleStore.getState().log;
-      const cardBattle = runSnapshot?.cardBattle ?? null;
-      const battleControlsSignature = JSON.stringify({
-        phase: battleSnapshot?.phase,
-        result: battleSnapshot?.result?.winner ?? null,
-        activeHeroId: battleSnapshot?.activeHeroId ?? null,
-        logCount: battleLog.length,
-        selectedRunCardUid,
-        cardPhase: cardBattle?.phase ?? null,
-        teamEnergy: cardBattle?.teamEnergy ?? null,
-        momentum: cardBattle?.momentum ?? null,
-        guard: cardBattle?.guard ?? null,
-        drawPileCount: cardBattle?.drawPileCount ?? null,
-        discardPileCount: cardBattle?.discardPileCount ?? null,
-        exhaustPileCount: cardBattle?.exhaustPileCount ?? null,
-        statusCreatedCount: cardBattle?.statusCreatedCount ?? null,
-        hand: cardBattle?.hand.map((card) => [
-          card.uid,
-          card.cost,
-          card.disabled,
-          card.type,
-          card.statusSubtype,
-          card.targetSide,
-          card.targetCount,
-          card.momentumGain,
-          card.momentumSpend,
-          card.momentumCostReduction,
-        ]) ?? [],
-        intents: cardBattle?.enemyIntents?.map((intent) => [
-          intent.enemyInstanceId,
-          intent.skillId,
-          intent.targetIds.join(","),
-        ]) ?? [],
-      });
-      if (battleControlsSignature !== lastBattleControlsSignature) {
-        renderControls(battleControls, battleSnapshot, battleLog, castRunUltimate, {
-          cardBattle,
-          selectedCardUid: selectedRunCardUid,
-          onSelectCard: (cardUid) => {
-            selectedRunCardUid = cardUid;
-            lastBattleControlsSignature = "";
-            updateCanvasTargeting();
-          },
-          onPlayCard: playRunCard,
-          onEndTurn: endRunTurn,
-        });
-        lastBattleControlsSignature = battleControlsSignature;
-      }
-      syncMobileBattleStageHeight();
-      battleStore.clearTransient(now);
-    } else {
-      if (panelHost.firstChild !== runControls.root) {
-        panelHost.replaceChildren(runControls.root);
-        lastBattleControlsSignature = "";
-        // 切到 Roguelike HUD 时，把 runControls 当前 screen 同步到 shell，手机上 CSS 才会正确隐藏 stage
-        const runScreen = runControls.root.dataset.screen ?? "map";
-        shell.dataset.screen = `run-${runScreen}`;
-        syncMobileBattleStageHeight();
-        runUiDirty = true;
-      }
-      renderer.setSelectableTargetIds([]);
-      renderer.renderMap(runSnapshot);
-      if (runUiDirty) {
-        renderRunControls(runControls, runStore.getState().snapshot, runStore.getState().logs);
-        runUiDirty = false;
-      }
-    }
-
-    if (isActive()) {
-      rafId = requestAnimationFrame(frame);
-    }
-  };
-
-  renderer.renderMap(runSnapshot);
-  renderRunControls(runControls, runStore.getState().snapshot, runStore.getState().logs);
-  rafId = requestAnimationFrame(frame);
+  syncRunSnapshot(await host.startRun(runConfig()));
 }

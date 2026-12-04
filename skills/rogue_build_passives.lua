@@ -35,6 +35,8 @@ local function buildContextState(context)
 end
 
 local function getGridDistance(a, b)
+    local gridDistance = require("modules.battle_grid").Distance(a, b)
+    if gridDistance ~= nil then return gridDistance end
     local BattleFormation = require("modules.battle_formation")
     local aWpType = tonumber(a and a.wpType) or 0
     local bWpType = tonumber(b and b.wpType) or 0

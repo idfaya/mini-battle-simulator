@@ -1,11 +1,15 @@
-import type { EquipmentState, FeatOption, RewardOption, RunCardState, RunSnapshot, RunTeamMember } from "../types/roguelike";
+import { currentRoom, renderBattleReceipt, renderExpeditionHeader, renderRoomAtlas, roomDirection, roomDirectionNames, roomTitle } from "./expeditionMap";
+import { doorDestination, isRoomReward, renderExpeditionRoom, stairActionLabel } from "./expeditionRoom";
+import { animatePassage } from "./gridRoom";
+import type { GridPoint } from "../types/battle";
+import "./expedition.css";
+import type { EquipmentState, EventState, FeatOption, RewardOption, RunSnapshot, RunTeamMember } from "../types/roguelike";
 
 type RunHandlers = {
-  onChooseNode: (nodeId: number) => void;
-  onEnterNode: () => void;
-  onChooseEventOption: (optionId: number) => void;
-  onContinueEvent: () => void;
-  onChooseReward: (index: number) => void;
+  onMoveToNode: (nodeId: number) => Promise<boolean>;
+  onChooseEventOption: (optionId: number) => Promise<void>;
+  onContinueEvent: () => Promise<void>;
+  onChooseReward: (index: number) => Promise<void>;
   onShopBuy: (goodsId: number) => void;
   onShopRefresh: () => void;
   onShopLeave: () => void;
@@ -24,7 +28,15 @@ type RunControls = {
   status: HTMLDivElement;
   screenTabs: HTMLDivElement;
   mapPanel: HTMLDivElement;
+  atlasPanel: HTMLDivElement;
+  roomPanel: HTMLDivElement;
+  roomView: string | null;
+  encounterTerrain: Map<string, GridPoint[]>;
+  roomEvents: Map<string, EventState>;
+  eventDialog: HTMLDialogElement;
+  pendingDoorId: number | null;
   mapOverlay: HTMLDivElement;
+  rewardDialog: HTMLDialogElement;
   teamPanel: HTMLDivElement;
   infoPanel: HTMLDivElement;
   logList: HTMLUListElement;
@@ -38,26 +50,56 @@ type RunControls = {
 
 export function createRunControls(handlers: RunHandlers): RunControls {
   const root = document.createElement("div");
-  root.className = "hud";
+  root.className = "hud expedition";
   root.dataset.screen = "map";
 
   const screenTabs = document.createElement("div");
   screenTabs.className = "hud-screen-tabs";
 
   const status = document.createElement("div");
-  status.className = "hud-status";
+  status.className = "hud-status expedition-status";
 
   const mapPanel = document.createElement("div");
   mapPanel.className = "ult-panel run-map-panel";
 
+  const roomPanel = document.createElement("div");
+  roomPanel.className = "grid-demo grid-map expedition-room-stage";
+  const sidebar = document.createElement("div");
+  sidebar.className = "expedition-room-sidebar";
+  const atlas = document.createElement("details");
+  atlas.className = "expedition-atlas-panel";
+  const atlasToggle = document.createElement("summary");
+  atlasToggle.textContent = "本层地图";
+  const atlasPanel = document.createElement("div");
+  atlasPanel.className = "expedition-atlas-content";
   const mapOverlay = document.createElement("div");
   mapOverlay.className = "run-map-overlay";
+  atlas.append(atlasToggle, atlasPanel);
+  sidebar.append(mapOverlay, atlas);
+  mapPanel.append(roomPanel, sidebar);
 
   const teamPanel = document.createElement("div");
   teamPanel.className = "setup-panel run-team-panel";
 
   const infoPanel = document.createElement("div");
   infoPanel.className = "setup-panel run-info-panel";
+
+  const eventDialog = document.createElement("dialog");
+  eventDialog.className = "expedition-event-dialog";
+  eventDialog.setAttribute("aria-labelledby", "expedition-event-title");
+  eventDialog.addEventListener("close", () => {
+    roomPanel.querySelector<HTMLButtonElement>("button.expedition-room-prop")?.focus({ preventScroll: true });
+  });
+
+  const rewardDialog = document.createElement("dialog");
+  rewardDialog.className = "game-outcome expedition-reward-dialog";
+  rewardDialog.setAttribute("aria-labelledby", "expedition-reward-title");
+  rewardDialog.addEventListener("cancel", (event) => {
+    if (!rewardDialog.dataset.roomRewardKey) event.preventDefault();
+  });
+  rewardDialog.addEventListener("close", () => {
+    roomPanel.querySelector<HTMLButtonElement>("button.expedition-room-prop")?.focus({ preventScroll: true });
+  });
 
   const logList = document.createElement("ul");
   logList.className = "battle-log";
@@ -67,7 +109,15 @@ export function createRunControls(handlers: RunHandlers): RunControls {
     status,
     screenTabs,
     mapPanel,
+    atlasPanel,
+    roomPanel,
+    roomView: null,
+    encounterTerrain: new Map(),
+    roomEvents: new Map(),
+    eventDialog,
+    pendingDoorId: null,
     mapOverlay,
+    rewardDialog,
     teamPanel,
     infoPanel,
     logList,
@@ -90,7 +140,9 @@ export function createRunControls(handlers: RunHandlers): RunControls {
       if (stage) stage.scrollTop = 0;
     }
     for (const button of screenTabs.querySelectorAll<HTMLButtonElement>("button[data-screen]")) {
-      button.classList.toggle("active", button.dataset.screen === screen);
+      const active = button.dataset.screen === screen;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
     }
   };
   controls.setScreen = setScreen;
@@ -104,10 +156,10 @@ export function createRunControls(handlers: RunHandlers): RunControls {
     screenTabs.append(button);
   };
 
-  addScreenButton("map", "地图");
+  addScreenButton("map", "探索");
   addScreenButton("team", "队伍");
-  addScreenButton("info", "牌库");
-  addScreenButton("log", "日志");
+  addScreenButton("info", "物资");
+  addScreenButton("log", "记录");
 
   // 自动路由：根据 phase 把玩家推到最该看的 tab（但尊重用户主动切换）
   let lastAutoPhase: string | null = null;
@@ -117,16 +169,14 @@ export function createRunControls(handlers: RunHandlers): RunControls {
     }
     lastAutoPhase = phase;
     // phase 切换意味着新的操作场景。事件 / 商店 / 奖励操作直接显示在战场舞台上，继续留在地图页。
-    if (phase === "camp") {
-      setScreen("info");
-    } else if (phase === "map" || phase === "stair" || phase === "event" || phase === "shop" || phase === "reward") {
+    if (phase === "map" || phase === "stair" || phase === "event" || phase === "shop" || phase === "camp" || phase === "reward") {
       setScreen("map");
     } else if (phase === "chapter_result" || phase === "failed") {
       setScreen("info");
     }
   };
 
-  root.append(status, mapPanel, mapOverlay, teamPanel, infoPanel, logList, screenTabs);
+  root.append(status, screenTabs, mapPanel, teamPanel, infoPanel, logList, eventDialog, rewardDialog);
   setScreen("map");
 
   return controls;
@@ -154,7 +204,7 @@ function createStageModal(title: string, subtitle?: string) {
   const header = document.createElement("div");
   header.className = "run-stage-modal__header";
 
-  const titleEl = document.createElement("div");
+  const titleEl = document.createElement("h2");
   titleEl.className = "run-stage-modal__title";
   titleEl.textContent = title;
   header.append(titleEl);
@@ -169,7 +219,7 @@ function createStageModal(title: string, subtitle?: string) {
   const body = document.createElement("div");
   body.className = "run-stage-modal__body";
   modal.append(header, body);
-  return { modal, body };
+  return { modal, body, titleEl };
 }
 
 function getStageModalRenderState(snapshot: RunSnapshot): { type: string; key: string } | null {
@@ -191,18 +241,6 @@ function getStageModalRenderState(snapshot: RunSnapshot): { type: string; key: s
     return { type: "shop", key: `shop:${shop.shopId}:${shop.refreshCount}:${snapshot.gold}:${goodsKey}` };
   }
 
-  if (snapshot.phase === "reward" && snapshot.rewardState) {
-    const reward = snapshot.rewardState;
-    const optionKey = reward.options
-      .map((option) =>
-        "featId" in option
-          ? option.featId
-          : `${option.rewardType}:${option.refId ?? ""}:${option.rewardCardId ?? ""}:${option.cardUid ?? ""}:${option.value ?? ""}`,
-      )
-      .join(",");
-    return { type: "reward", key: `reward:${reward.kind}:${optionKey}` };
-  }
-
   return null;
 }
 
@@ -211,7 +249,7 @@ function applyStageModalRenderState(modal: HTMLElement, renderState: { type: str
   modal.dataset.stageModalKey = renderState.key;
 }
 
-function appendStageNotice(host: HTMLElement, text = "请在战场弹窗中处理当前选择。") {
+function appendStageNotice(host: HTMLElement, text = "请在探索页处理当前选择。") {
   const notice = document.createElement("div");
   notice.className = "run-stage-notice";
   notice.textContent = text;
@@ -372,8 +410,8 @@ function renderBattleSummary(host: HTMLDivElement, snapshot: RunSnapshot) {
     skillRow.className = "run-build-summary";
     skillRow.textContent =
       skillCards.length > 0
-        ? `新技能卡: ${skillCards.map((skill) => `${skill.runtimeKind === "passive" ? "被动" : "主动"}·${skill.name}`).join(" / ")}`
-        : "新技能卡: 无新增";
+        ? `新技能: ${skillCards.map((skill) => `${skill.runtimeKind === "passive" ? "被动" : "主动"}·${skill.name}`).join(" / ")}`
+        : "新技能: 无新增";
     card.append(skillRow);
 
     const statText =
@@ -445,210 +483,6 @@ function createEquipmentCard(equipment: EquipmentState): HTMLDivElement {
   return card;
 }
 
-type DeckCardView = {
-  name: string;
-  owner: string;
-  cost: string;
-  type: "attack" | "skill" | "power" | "status" | "curse";
-  typeLabel: string;
-  description: string;
-  upgraded?: boolean;
-  disabled?: boolean;
-  removed?: boolean;
-};
-
-function starterCardsForHero(hero: RunTeamMember): DeckCardView[] {
-  const className = hero.className || `职业${hero.classId}`;
-  const owner = hero.name || className;
-  const disabled = hero.isDead === true;
-  const lowerClass = className.toLowerCase();
-
-  if (className.includes("战士") || lowerClass.includes("fighter")) {
-    return [
-      { name: "精准打击", owner, cost: "1", type: "attack", typeLabel: "Attack", description: "造成武器伤害。按目标 AC 护甲减免。", disabled },
-      { name: "护卫", owner, cost: "1", type: "skill", typeLabel: "Skill", description: "友军获得 guard，并登记本轮护卫反击。", disabled },
-    ];
-  }
-  if (className.includes("牧师") || lowerClass.includes("cleric")) {
-    return [
-      { name: "圣火术", owner, cost: "1", type: "attack", typeLabel: "Attack", description: "法术伤害。按目标感知抗性减免。", disabled },
-      { name: "祝福术", owner, cost: "1", type: "power", typeLabel: "Power", description: "获得 focus：攻击穿甲 +1，治疗 +2。", disabled },
-    ];
-  }
-  if (className.includes("游侠") || lowerClass.includes("ranger")) {
-    return [
-      { name: "猎人标记", owner, cost: "1", type: "attack", typeLabel: "Attack", description: "标记敌人。后续攻击追加穿甲。", disabled },
-      { name: "翻滚射击", owner, cost: "1", type: "skill", typeLabel: "Skill", description: "造成小额伤害并获得少量 guard。", disabled },
-    ];
-  }
-  if (className.includes("法师") || lowerClass.includes("wizard") || lowerClass.includes("mage")) {
-    return [
-      { name: "火焰箭", owner, cost: "2", type: "attack", typeLabel: "Attack", description: "造成高额法术伤害。命中随机性由卡牌效果表达。", disabled },
-      { name: "奥术护盾", owner, cost: "1", type: "skill", typeLabel: "Skill", description: "获得 guard；若已有 focus，额外保留 1 张手牌。", disabled },
-    ];
-  }
-
-  return [
-    { name: "基础攻击", owner, cost: "1", type: "attack", typeLabel: "Attack", description: `${className} 的基础攻击卡。`, disabled },
-    { name: "战术准备", owner, cost: "1", type: "skill", typeLabel: "Skill", description: "获得 guard，并为下一张卡提供节奏收益。", disabled },
-  ];
-}
-
-function formatBuildSummary(summary: RunTeamMember["buildSummary"]): string {
-  if (!summary) {
-    return "";
-  }
-  return Array.isArray(summary) ? summary.filter(Boolean).join(" / ") : String(summary);
-}
-
-function buildDeckCards(snapshot: RunSnapshot): DeckCardView[] {
-  if (snapshot.cardBattle?.deck?.length) {
-    return snapshot.cardBattle.deck.map(cardStateToDeckCard);
-  }
-  if (snapshot.cardLibrary?.cards?.length) {
-    return snapshot.cardLibrary.cards.map(cardStateToDeckCard);
-  }
-
-  const cards: DeckCardView[] = [];
-  for (const hero of snapshot.team) {
-    cards.push(...starterCardsForHero(hero));
-
-    const buildSummary = formatBuildSummary(hero.buildSummary).trim();
-    if (buildSummary) {
-      cards.push({
-        name: buildSummary.split(/[，,、/]/)[0]?.trim() || "专长卡",
-        owner: hero.name,
-        cost: "1",
-        type: "power",
-        typeLabel: "Power",
-        description: buildSummary,
-        upgraded: true,
-        disabled: hero.isDead === true,
-      });
-    }
-  }
-
-  const gainedSkillCards = snapshot.lastBattleSummary?.levelUp?.gainedSkillCards ?? [];
-  for (const skill of gainedSkillCards) {
-    cards.push({
-      name: skill.name,
-      owner: skill.runtimeKind === "passive" ? "被动专长" : "奖励技能",
-      cost: skill.runtimeKind === "passive" ? "0" : "1",
-      type: skill.runtimeKind === "passive" ? "power" : "attack",
-      typeLabel: skill.runtimeKind === "passive" ? "Power" : "Attack",
-      description: "最近升级获得，已进入队伍牌库投影。",
-      upgraded: true,
-    });
-  }
-
-  if (snapshot.team.some((hero) => hero.isDead)) {
-    cards.push({
-      name: "伤口",
-      owner: "污染",
-      cost: "—",
-      type: "status",
-      typeLabel: "Status",
-      description: "不可打出。占据手牌，回合末弃置。",
-    });
-  }
-
-  return cards;
-}
-
-function cardStateToDeckCard(card: RunCardState): DeckCardView {
-  const typeLabel =
-    card.type === "attack"
-      ? "Attack"
-      : card.type === "power"
-        ? "Power"
-        : card.type === "status"
-          ? "Status"
-          : card.type === "curse"
-            ? "Curse"
-          : "Skill";
-  const guardText = (card.guardValue ?? 0) > 0 ? `获得 ${card.guardValue} guard。` : "";
-  const targetText = (card.targetCount ?? 0) > 1 ? `最多影响 ${card.targetCount} 个目标。` : "";
-  const removedText = card.removed ? "已从永久牌库删除。" : "";
-  const description = [removedText, guardText, targetText, card.description || "通过 Feat 投影生成的战斗卡。"].filter(Boolean).join(" ");
-  return {
-    name: card.name,
-    owner: card.ownerName || (card.ownerScope === "team" ? "污染" : "队伍"),
-    cost: String(card.cost ?? 0),
-    type: card.type,
-    typeLabel,
-    description,
-    upgraded: card.upgraded,
-    disabled: card.disabled || card.removed,
-    removed: card.removed,
-  };
-}
-
-function createDeckCard(card: DeckCardView): HTMLElement {
-  const element = document.createElement("article");
-  element.className = `run-deck-card run-deck-card--${card.type}${card.disabled ? " is-disabled" : ""}`;
-
-  const cost = document.createElement("div");
-  cost.className = "run-deck-card__cost";
-  cost.textContent = card.cost;
-
-  const type = document.createElement("div");
-  type.className = "run-deck-card__type";
-  type.textContent = card.typeLabel;
-
-  const title = document.createElement("h3");
-  title.textContent = card.name;
-
-  const owner = document.createElement("div");
-  owner.className = "run-deck-card__owner";
-  owner.textContent = card.removed ? `${card.owner} · 已删除` : card.disabled ? `${card.owner} · 阵亡失效` : card.owner;
-
-  const desc = document.createElement("p");
-  desc.textContent = card.description;
-
-  element.append(cost, type);
-  if (card.upgraded) {
-    const badge = document.createElement("span");
-    badge.className = "run-deck-card__badge";
-    badge.textContent = "+1";
-    element.append(badge);
-  }
-  element.append(title, owner, desc);
-  return element;
-}
-
-function renderDeckPanel(host: HTMLDivElement, snapshot: RunSnapshot) {
-  const cards = buildDeckCards(snapshot);
-  const activeCards = cards.filter((card) => !card.disabled && card.type !== "status").length;
-  const disabledCards = cards.filter((card) => card.disabled).length;
-  const statusCards = cards.filter((card) => card.type === "status").length;
-  const cardBattle = snapshot.cardBattle;
-
-  const title = document.createElement("div");
-  title.className = "panel-title";
-  title.textContent = "队伍牌库";
-
-  const summary = document.createElement("div");
-  summary.className = "run-deck-summary";
-  summary.innerHTML = `
-    <span>总牌 ${cards.length}</span>
-    <span>${cardBattle ? `手牌 ${cardBattle.hand.length}` : `可用 ${activeCards}`}</span>
-    <span>${cardBattle ? `抽牌 ${cardBattle.drawPileCount}` : `失效 ${disabledCards}`}</span>
-    <span>${cardBattle ? `弃牌 ${cardBattle.discardPileCount}` : `污染 ${statusCards}`}</span>
-  `;
-
-  const note = document.createElement("div");
-  note.className = "run-roster-meta";
-  note.textContent = cardBattle
-    ? `真实战斗牌库 · teamEnergy ${cardBattle.teamEnergy}/${cardBattle.maxEnergy} · guard ${cardBattle.guard}`
-    : "当前为 Run 级永久牌库：由 Feat 投影生成，升级和删除会保留到后续战斗。";
-
-  const grid = document.createElement("div");
-  grid.className = "run-deck-card-grid";
-  grid.append(...cards.map(createDeckCard));
-
-  host.append(title, summary, note, grid);
-}
-
 function getBestSkillCheckMod(snapshot: RunSnapshot, ability: string) {
   const key = (ability || "investigation").toLowerCase();
   const table: Record<string, keyof RunTeamMember> = {
@@ -673,16 +507,105 @@ function getBestSkillCheckMod(snapshot: RunSnapshot, ability: string) {
   return best;
 }
 
-function renderEventStageModal(controls: RunControls, snapshot: RunSnapshot) {
-  if (!snapshot.eventState) {
+function openRoomDialog(dialog: HTMLDialogElement) {
+  if (!dialog.isConnected || !dialog.children.length || dialog.open) return;
+  dialog.showModal();
+  dialog.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+}
+
+function mountRoomDialog(dialog: HTMLDialogElement, modal: HTMLElement, title: HTMLElement, arrival?: Promise<void>, autoOpen = true) {
+  dialog.replaceChildren(modal);
+  if (dialog.open) title.focus({ preventScroll: true });
+  else if (autoOpen && arrival) void arrival.then(() => {
+    if (dialog.firstElementChild === modal) openRoomDialog(dialog);
+  });
+  else if (autoOpen) openRoomDialog(dialog);
+}
+
+function addViewRoomButton(title: HTMLElement, dialog: HTMLDialogElement) {
+  const viewRoom = makeButton("查看房间", false, () => dialog.close());
+  viewRoom.classList.add("expedition-event-view-room");
+  title.parentElement?.append(viewRoom);
+}
+
+function renderRoomDialog(controls: RunControls, snapshot: RunSnapshot | null, arrival?: Promise<void>, entered = false) {
+  const dialog = controls.eventDialog;
+  const event = snapshot?.phase === "event" ? snapshot.eventState : null;
+  if (!event) {
+    const room = snapshot && currentRoom(snapshot);
+    const camp = room?.nodeType === "camp" && (snapshot?.phase === "map" || snapshot?.phase === "camp");
+    const stair = snapshot?.phase === "stair" ? snapshot.stairState : null;
+    if (!snapshot || (!camp && !stair)) {
+      if (dialog.open) dialog.close();
+      if (dialog.children.length) dialog.replaceChildren();
+      return;
+    }
+    const key = `${snapshot.chapterId}:${snapshot.currentNodeId}:${camp ? `camp:${snapshot.phase}:${snapshot.lastActionMessage}` : stair?.direction}`;
+    if (dialog.firstElementChild instanceof HTMLElement && dialog.firstElementChild.dataset.stageModalKey === key) return;
+    const { modal, body, titleEl } = createStageModal(camp ? "营地篝火" : "楼梯");
+    modal.dataset.stageModalKey = key;
+    titleEl.id = "expedition-event-title";
+    titleEl.tabIndex = -1;
+    addViewRoomButton(titleEl, dialog);
+
+    const actions = document.createElement("div");
+    actions.className = "run-stage-modal__actions";
+    const message = document.createElement("p");
+    message.className = "run-stage-modal__summary";
+    if (camp) {
+      const rested = snapshot.lastActionMessage.startsWith("营地安息");
+      message.textContent = rested ? snapshot.lastActionMessage : "篝火仍在燃烧。";
+      if (snapshot.campState) {
+        for (const action of snapshot.campState.actions) {
+          const label = action.available || !action.reason ? action.label : `${action.label} · ${action.reason}`;
+          actions.append(makeButton(label, !action.available, () => controls.handlers.onCampChoose(action.id)));
+        }
+      } else {
+        actions.append(makeButton("继续探索", false, () => dialog.close()));
+      }
+      body.append(message);
+      modal.append(actions);
+      mountRoomDialog(dialog, modal, titleEl, arrival, entered && (rested || !!snapshot.campState));
+    } else if (stair) {
+      const label = stairActionLabel(stair);
+      message.textContent = stair.isHiddenEntrance ? "阶梯通往隐秘楼层。" : stair.direction === "up" ? "阶梯通往上一层。" : "阶梯通往下一层。";
+      body.append(message);
+      actions.append(makeButton(label, false, controls.handlers.onStairUse));
+      modal.append(actions);
+      mountRoomDialog(dialog, modal, titleEl, arrival, false);
+    }
     return;
   }
-  const { modal, body } = createStageModal(`事件 · ${snapshot.eventState.title}`, "在当前房间内处理");
-  modal.classList.add("run-stage-modal--event");
+  if (!snapshot) return;
   const renderState = getStageModalRenderState(snapshot);
-  if (renderState) applyStageModalRenderState(modal, renderState);
+  if (dialog.firstElementChild instanceof HTMLElement &&
+      dialog.firstElementChild.dataset.stageModalKey === renderState?.key) return;
 
-  const lastCheck = snapshot.eventState.lastSkillCheck;
+  const { modal, body, titleEl } = createStageModal(event.title);
+  titleEl.id = "expedition-event-title";
+  titleEl.tabIndex = -1;
+  if (renderState) applyStageModalRenderState(modal, renderState);
+  addViewRoomButton(titleEl, dialog);
+
+  const submit = async (action: () => void | Promise<void>) => {
+    const buttons = [...modal.querySelectorAll("button")];
+    for (const button of buttons) button.disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      console.error(error);
+      if (modal.isConnected && !body.querySelector(".expedition-error")) {
+        const note = document.createElement("p");
+        note.className = "expedition-error";
+        note.setAttribute("role", "alert");
+        note.textContent = "事件操作未提交，请重试。";
+        body.prepend(note);
+      }
+    } finally {
+      if (modal.isConnected) for (const button of buttons) button.disabled = false;
+    }
+  };
+  const lastCheck = event.lastSkillCheck;
   if (lastCheck) {
     const outcome = document.createElement("div");
     outcome.className = "run-stage-modal__meta";
@@ -690,25 +613,25 @@ function renderEventStageModal(controls: RunControls, snapshot: RunSnapshot) {
     body.append(outcome);
   }
 
-  if (snapshot.eventState.result) {
+  if (event.result) {
     const resultTitle = document.createElement("div");
     resultTitle.className = "run-stage-modal__result-title";
-    resultTitle.textContent = snapshot.eventState.result.title || "事件结果";
+    resultTitle.textContent = event.result.title || "事件结果";
     body.append(resultTitle);
 
-    if (snapshot.eventState.result.optionLabel) {
+    if (event.result.optionLabel) {
       const option = document.createElement("div");
       option.className = "run-stage-modal__meta";
-      option.textContent = `已选项：${snapshot.eventState.result.optionLabel}`;
+      option.textContent = `已选项：${event.result.optionLabel}`;
       body.append(option);
     }
 
     const summary = document.createElement("div");
     summary.className = "run-stage-modal__summary";
-    summary.textContent = snapshot.eventState.result.summary || "事件已结算";
+    summary.textContent = event.result.summary || "事件已结算";
     body.append(summary);
 
-    for (const line of snapshot.eventState.result.details ?? []) {
+    for (const line of event.result.details ?? []) {
       const detail = document.createElement("div");
       detail.className = "run-stage-modal__meta";
       detail.textContent = line;
@@ -718,21 +641,21 @@ function renderEventStageModal(controls: RunControls, snapshot: RunSnapshot) {
     const actions = document.createElement("div");
     actions.className = "run-stage-modal__actions";
     const continueButton = makeButton(
-      snapshot.eventState.result.actionLabel || "继续前进",
+      event.result.actionLabel || "继续前进",
       false,
-      controls.handlers.onContinueEvent,
+      () => submit(controls.handlers.onContinueEvent),
     );
     continueButton.classList.add("run-stage-modal__button");
     actions.append(continueButton);
-    body.append(actions);
+    modal.append(actions);
   } else {
     const optionGrid = document.createElement("div");
     optionGrid.className = "run-stage-choice-grid run-stage-choice-grid--event";
-    for (const option of snapshot.eventState.options) {
+    for (const option of event.options) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = option.zeroRisk ? "run-event-choice" : "run-event-choice run-event-choice--risk";
-      button.addEventListener("click", () => controls.handlers.onChooseEventOption(option.id));
+      button.addEventListener("click", () => void submit(() => controls.handlers.onChooseEventOption(option.id)));
 
       const header = document.createElement("div");
       header.className = "run-event-choice__header";
@@ -749,7 +672,7 @@ function renderEventStageModal(controls: RunControls, snapshot: RunSnapshot) {
         const mod = getBestSkillCheckMod(snapshot, option.skillCheck.ability);
         const desc = document.createElement("div");
         desc.className = "run-event-choice__desc";
-        desc.textContent = `检定 ${option.skillCheck.ability} DC${option.skillCheck.dc} · 队伍最佳修正约 +${mod >= 0 ? mod : mod}`;
+        desc.textContent = `检定 ${option.skillCheck.ability} DC${option.skillCheck.dc} · 队伍最佳修正 ${formatSigned(mod)}`;
         button.append(desc);
       }
 
@@ -758,9 +681,15 @@ function renderEventStageModal(controls: RunControls, snapshot: RunSnapshot) {
     body.append(optionGrid);
   }
 
-  controls.mapOverlay.append(modal);
-  controls.mapOverlay.classList.add("run-map-overlay--modal");
-  controls.mapOverlay.classList.add("is-active");
+  mountRoomDialog(dialog, modal, titleEl, arrival);
+}
+
+function showShop(controls: RunControls, show: boolean) {
+  controls.root.dataset.shopOpen = String(show);
+  controls.root.dataset.roomSurface = String(!show);
+  const target = show ? controls.mapOverlay.querySelector<HTMLElement>("h2")
+    : controls.roomPanel.querySelector<HTMLElement>("button.expedition-room-prop");
+  target?.focus({ preventScroll: true });
 }
 
 function renderShopStageModal(controls: RunControls, snapshot: RunSnapshot) {
@@ -768,11 +697,19 @@ function renderShopStageModal(controls: RunControls, snapshot: RunSnapshot) {
     return;
   }
 
-  const { modal, body } = createStageModal(`商店 · ${snapshot.shopState.name}`, `金币 ${snapshot.gold}`);
+  const { modal, body, titleEl } = createStageModal(`商店 · ${snapshot.shopState.name}`, `金币 ${snapshot.gold}`);
+  titleEl.tabIndex = -1;
   modal.classList.add("run-stage-modal--shop");
   body.classList.add("run-stage-modal__body--shop");
   const renderState = getStageModalRenderState(snapshot);
   if (renderState) applyStageModalRenderState(modal, renderState);
+
+  if (snapshot.lastActionMessage) {
+    const feedback = document.createElement("p");
+    feedback.className = "expedition-receipt";
+    feedback.textContent = snapshot.lastActionMessage;
+    body.append(feedback);
+  }
 
   const goodsGrid = document.createElement("div");
   goodsGrid.className = "run-shop-goods";
@@ -832,38 +769,78 @@ function renderShopStageModal(controls: RunControls, snapshot: RunSnapshot) {
     actions.append(refresh);
   }
 
+  const viewRoom = makeButton("查看房间", false, () => showShop(controls, false));
   const leave = makeButton("离开商店", false, controls.handlers.onShopLeave);
+  viewRoom.classList.add("run-stage-modal__button");
   leave.classList.add("run-stage-modal__button");
-  actions.append(leave);
-  body.append(actions);
+  actions.append(viewRoom, leave);
+  modal.append(actions);
 
   controls.mapOverlay.append(modal);
   controls.mapOverlay.classList.add("run-map-overlay--modal");
   controls.mapOverlay.classList.add("is-active");
 }
 
-function renderRewardStageModal(controls: RunControls, snapshot: RunSnapshot) {
-  if (!snapshot.rewardState) {
+function renderRewardScreen(controls: RunControls, snapshot: RunSnapshot | null, arrival?: Promise<void>) {
+  const dialog = controls.rewardDialog;
+  if (snapshot?.phase !== "reward" || !snapshot.rewardState) {
+    if (dialog.open) dialog.close();
+    delete dialog.dataset.roomRewardKey;
+    dialog.replaceChildren();
     return;
+  }
+  const roomReward = isRoomReward(snapshot);
+  if (roomReward) {
+    const key = JSON.stringify([snapshot.chapterId, snapshot.currentNodeId, snapshot.rewardState]);
+    if (dialog.dataset.roomRewardKey === key) return;
+    dialog.dataset.roomRewardKey = key;
+  } else {
+    delete dialog.dataset.roomRewardKey;
   }
   const title =
     snapshot.rewardState.kind === "feat_levelup"
       ? "队伍升级"
       : snapshot.rewardState.kind === "node_recruit"
-        ? "选择职业卡"
+        ? "招募队员"
         : snapshot.rewardState.kind === "chest"
-          ? "战斗结算"
+          ? "收取战利品"
           : "选择奖励";
-  const { modal, body } = createStageModal(title, "在战场结算当前选择");
-  const renderState = getStageModalRenderState(snapshot);
-  if (renderState) applyStageModalRenderState(modal, renderState);
+  const { modal, body, titleEl } = createStageModal(title);
+  titleEl.id = "expedition-reward-title";
+  titleEl.tabIndex = -1;
+  modal.classList.add("expedition-outcome-panel");
+  if (roomReward) {
+    modal.classList.add("expedition-reward-room");
+    addViewRoomButton(titleEl, dialog);
+  }
+
+  const submitReward = async (index: number) => {
+    const buttons = [...modal.querySelectorAll("button")];
+    if (buttons.every((button) => button.disabled)) return;
+    for (const button of buttons) button.disabled = true;
+    try {
+      await controls.handlers.onChooseReward(index);
+    } catch (error) {
+      console.error(error);
+      if (modal.isConnected && !body.querySelector(".expedition-error")) {
+        const note = document.createElement("p");
+        note.className = "expedition-error";
+        note.setAttribute("role", "alert");
+        note.textContent = "选择未提交，请重试。";
+        body.prepend(note);
+      }
+    } finally {
+      if (modal.isConnected) for (const button of buttons) button.disabled = false;
+    }
+  };
 
   if (snapshot.rewardState.kind === "feat_levelup") {
     const featState = snapshot.rewardState;
-    const pendingHint = featState.pendingLevels > 1 ? `剩余 ${featState.pendingLevels} 次升级` : "三选一";
+    const pending = "pendingLevels" in featState ? featState.pendingLevels : 1;
+    const pendingHint = pending > 1 ? ` · 剩余 ${pending} 次升级` : "";
     const subtitle = document.createElement("div");
     subtitle.className = "run-stage-modal__meta";
-    subtitle.textContent = `请为队伍中一名英雄选择 1 张专长 · ${pendingHint}`;
+    subtitle.textContent = `为一名英雄选择 1 项专长${pendingHint}`;
     body.append(subtitle);
 
     const grid = document.createElement("div");
@@ -881,7 +858,7 @@ function renderRewardStageModal(controls: RunControls, snapshot: RunSnapshot) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `reward-card${isSubclassCore ? " feat-card--subclass-core" : ""}`;
-      btn.addEventListener("click", () => controls.handlers.onChooseReward(index + 1));
+      btn.addEventListener("click", () => { void submitReward(index + 1); });
 
       const header = document.createElement("div");
       header.className = "reward-card__header";
@@ -889,7 +866,7 @@ function renderRewardStageModal(controls: RunControls, snapshot: RunSnapshot) {
       hero.className = "reward-card__hero";
       hero.textContent = isCardAction
         ? `${heroName} · ${option.rewardAction === "upgrade_card" ? "升级已有 Card" : "删除已有 Card"}`
-        : `为 ${heroName} 选择 Lv${option.level} 天赋`;
+        : `为 ${heroName} 选择 Lv${option.level} 专长`;
       const lv = document.createElement("div");
       lv.className = "reward-card__level";
       lv.textContent = `${tierLabel}${isSubclassCore ? " · 子职核心" : ""}`;
@@ -897,7 +874,7 @@ function renderRewardStageModal(controls: RunControls, snapshot: RunSnapshot) {
 
       const feat = document.createElement("div");
       feat.className = "reward-card__feat";
-      feat.textContent = isCardAction ? featName : `#${option.featId} ${featName}`;
+      feat.textContent = featName;
 
       const desc = document.createElement("div");
       desc.className = "reward-card__desc";
@@ -908,9 +885,9 @@ function renderRewardStageModal(controls: RunControls, snapshot: RunSnapshot) {
     });
     body.append(grid);
 
-    const skip = makeButton("跳过奖励", false, () => controls.handlers.onChooseReward(0));
-    skip.classList.add("run-secondary-action");
-    body.append(skip);
+    const skip = makeButton("跳过本次升级", false, () => submitReward(0));
+    skip.classList.add("run-secondary-action", "run-stage-modal__button");
+    modal.append(skip);
   } else if (snapshot.rewardState.kind === "chest") {
     const option = (snapshot.rewardState.options as RewardOption[])[0];
     if (option) {
@@ -929,7 +906,7 @@ function renderRewardStageModal(controls: RunControls, snapshot: RunSnapshot) {
 
       const icon = document.createElement("div");
       icon.className = "chest-reveal__icon";
-      icon.textContent = snapshot.rewardState.source === "elite_victory" ? "战" : "箱";
+      icon.textContent = "source" in snapshot.rewardState && snapshot.rewardState.source === "elite_victory" ? "战" : "箱";
 
       const copy = document.createElement("div");
       copy.className = "chest-reveal__copy";
@@ -958,10 +935,10 @@ function renderRewardStageModal(controls: RunControls, snapshot: RunSnapshot) {
 
       const actions = document.createElement("div");
       actions.className = "run-stage-modal__actions";
-      const take = makeButton("收下奖励", false, () => controls.handlers.onChooseReward(1));
+      const take = makeButton("收下奖励", false, () => submitReward(1));
       take.classList.add("run-stage-modal__button");
       actions.append(take);
-      body.append(actions);
+      modal.append(actions);
     }
   } else {
     const grid = document.createElement("div");
@@ -971,7 +948,7 @@ function renderRewardStageModal(controls: RunControls, snapshot: RunSnapshot) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "reward-card";
-      btn.addEventListener("click", () => controls.handlers.onChooseReward(index + 1));
+      btn.addEventListener("click", () => { void submitReward(index + 1); });
       const name = document.createElement("div");
       name.className = "reward-card__feat";
       name.textContent = option.label;
@@ -984,9 +961,7 @@ function renderRewardStageModal(controls: RunControls, snapshot: RunSnapshot) {
     body.append(grid);
   }
 
-  controls.mapOverlay.append(modal);
-  controls.mapOverlay.classList.add("run-map-overlay--modal");
-  controls.mapOverlay.classList.add("is-active");
+  mountRoomDialog(dialog, modal, titleEl, arrival);
 }
 
 function renderTeamPanel(host: HTMLDivElement, controls: RunControls, snapshot: RunSnapshot) {
@@ -1067,7 +1042,7 @@ function renderTeamPanel(host: HTMLDivElement, controls: RunControls, snapshot: 
       () => {
         controls.selectedBenchRosterId =
           controls.selectedBenchRosterId === member.rosterId ? null : member.rosterId ?? null;
-        renderRunControls(controls, snapshot, []);
+        renderTeamPanel(host, controls, snapshot);
       },
     );
 
@@ -1295,7 +1270,7 @@ function renderInfoPanel(host: HTMLDivElement, controls: RunControls, snapshot: 
       subtitle.className = "run-roster-meta";
       const pendingHint =
         featState.pendingLevels > 1 ? `（剩余 ${featState.pendingLevels} 次升级）` : "";
-      subtitle.textContent = `请为队伍中一名英雄选择 1 张专长${pendingHint}`;
+      subtitle.textContent = `请为队伍中一名英雄选择 1 项专长${pendingHint}`;
       host.append(subtitle);
 
       const grid = document.createElement("div");
@@ -1468,158 +1443,153 @@ function renderInfoPanel(host: HTMLDivElement, controls: RunControls, snapshot: 
     title.className = "panel-title";
     title.textContent = `商店 · ${snapshot.shopState.name}`;
     host.append(title);
-    appendStageNotice(host, "请在战场商店弹窗中购买或离开。");
+    appendStageNotice(host, "请在探索页购买或离开商店。");
   } else if (snapshot.phase === "camp" && snapshot.campState) {
-    const title = document.createElement("div");
-    title.className = "panel-title";
-    title.textContent = `营地 · ${snapshot.campState.name}`;
-    host.append(title);
-    for (const action of snapshot.campState.actions) {
-      const label = action.available || !action.reason ? action.label : `${action.label} · ${action.reason}`;
-      host.append(
-        makeButton(label, !action.available, () => controls.handlers.onCampChoose(action.id)),
-      );
-    }
+    appendStageNotice(host, "请在探索页使用营地设施。");
   } else if (snapshot.phase === "chapter_result" || snapshot.phase === "failed") {
     const title = document.createElement("div");
     title.className = "panel-title";
-    title.textContent = snapshot.chapterResult?.success ? "章节通关" : "Run 失败";
+    title.textContent = snapshot.chapterResult?.success ? "远征完成" : "远征结束";
     host.append(title);
     const details = document.createElement("div");
     details.className = "setup-field";
-    details.innerHTML = `
-      <span>结果</span>
-      <strong>${snapshot.chapterResult?.reason ?? "-"}</strong>
-      <span>金币 ${snapshot.chapterResult?.gold ?? snapshot.gold}</span>
-    `;
-    host.append(details, makeButton("重新开始第一章", false, controls.handlers.onRestart));
-  } else if (snapshot.phase === "map") {
-    renderDeckPanel(host, snapshot);
+    const reason = snapshot.chapterResult?.reason;
+    details.textContent = snapshot.chapterResult?.success
+      ? "首领已击败，记录本次远征收获。"
+      : reason === "team_wipe" ? "队伍已全部倒下。" : reason === "battle_lost" ? "队伍未能赢下最后一场遭遇。" : "本次远征已结束。";
+    host.append(details, makeButton("开启新远征", false, controls.handlers.onRestart));
   }
 }
 
-function renderMapPanel(host: HTMLDivElement, controls: RunControls, snapshot: RunSnapshot) {
-  host.replaceChildren();
+function renderMapPanel(controls: RunControls, snapshot: RunSnapshot) {
+  const room = currentRoom(snapshot);
+  const roomView = room ? `${snapshot.chapterId}:${room.id}` : null;
+  const changed = roomView !== controls.roomView;
+  if (changed && controls.eventDialog.open) controls.eventDialog.close();
+  controls.roomView = roomView;
+  if (changed || snapshot.phase !== "shop") controls.root.dataset.shopOpen = "false";
+  const roomReward = isRoomReward(snapshot);
+  controls.root.dataset.roomReward = String(roomReward);
+  controls.root.dataset.roomSurface = String(roomReward ||
+    (["map", "stair", "event", "camp", "shop"].includes(snapshot.phase) && controls.root.dataset.shopOpen !== "true"));
+  const available = (snapshot.map?.nodes ?? []).filter((node) => node.selectable);
+  if (!available.some((node) => node.id === controls.pendingDoorId)) controls.pendingDoorId = null;
+  renderRoomAtlas(controls.atlasPanel, snapshot, controls.pendingDoorId);
+
+  const selectDoor = (id: number) => {
+    const atlas = controls.atlasPanel.closest("details");
+    if (atlas) atlas.open = false;
+    controls.pendingDoorId = id;
+    renderMapPanel(controls, snapshot);
+    controls.mapPanel.querySelector<HTMLButtonElement>(`[data-node-id="${id}"]`)?.focus({ preventScroll: true });
+  };
+  const liveEvent = snapshot.phase === "event" ? snapshot.eventState : null;
+  if (roomView && liveEvent) controls.roomEvents.set(roomView, liveEvent);
+  const openProp = roomReward ? () => openRoomDialog(controls.rewardDialog)
+    : snapshot.phase === "shop" ? () => showShop(controls, true)
+    : liveEvent || snapshot.phase === "stair" || (snapshot.phase === "map" && room?.nodeType === "camp") || snapshot.phase === "camp"
+      ? () => openRoomDialog(controls.eventDialog) : undefined;
+  const arrival = renderExpeditionRoom(
+    controls.roomPanel, snapshot,
+    controls.encounterTerrain.get(`${snapshot.chapterId}:${room?.id}`) ?? [],
+    snapshot.roomEntrySide, changed, controls.pendingDoorId, selectDoor,
+    liveEvent ?? controls.roomEvents.get(roomView ?? ""),
+    openProp,
+  );
+  renderRoomDialog(controls, snapshot, arrival, changed);
+
   const nextModalState = getStageModalRenderState(snapshot);
   const existingModal = controls.mapOverlay.querySelector<HTMLElement>(".run-stage-modal[data-stage-modal-key]");
-  if (nextModalState && existingModal?.dataset.stageModalKey === nextModalState.key) {
-    controls.mapOverlay.classList.add("is-active");
-    controls.mapOverlay.classList.add("run-map-overlay--modal");
-    return;
-  }
+  if (nextModalState && existingModal?.dataset.stageModalKey === nextModalState.key) return arrival;
 
   const previousModalType = existingModal?.dataset.stageModal ?? "";
-  const previousScrollTarget =
-    existingModal?.querySelector<HTMLElement>(".run-shop-goods")
-    ?? existingModal?.querySelector<HTMLElement>(".run-stage-modal__body")
-    ?? null;
+  const previousScrollTarget = existingModal?.querySelector<HTMLElement>(".run-shop-goods");
   const previousScrollTop = previousScrollTarget?.scrollTop ?? 0;
-
   controls.mapOverlay.replaceChildren();
-  controls.mapOverlay.classList.remove("is-active");
-  controls.mapOverlay.classList.remove("run-map-overlay--modal");
+  controls.mapOverlay.classList.remove("is-active", "run-map-overlay--modal");
 
-  if ((snapshot.phase === "map" || snapshot.phase === "stair") && snapshot.map) {
-    const currentNode = snapshot.currentNodeId
-      ? snapshot.map.nodes.find((item) => item.id === snapshot.currentNodeId) ?? null
-      : null;
-    const selectable = snapshot.map.nodes.filter((item) => item.selectable);
-    const directionPad = document.createElement("div");
-    directionPad.className = "run-direction-pad";
+  if (snapshot.phase === "map" || snapshot.phase === "stair") {
+    const paths = document.createElement("section");
+    paths.className = "run-direction-pad expedition-paths";
+    const title = document.createElement("h2");
+    title.className = "expedition-section-title";
+    title.textContent = snapshot.phase === "stair" ? "楼梯与房门" : "选择房门";
+    const heading = document.createElement("div");
+    heading.className = "expedition-path-heading";
+    heading.append(title);
+    const options = document.createElement("div");
+    options.className = "expedition-path-options";
+    const actions = document.createElement("div");
+    actions.className = "expedition-path-actions";
+    paths.append(heading, options, actions);
 
-    const directionOf = (target: typeof selectable[number]) => {
-      if (!currentNode || currentNode.gridX == null || currentNode.gridY == null
-        || target.gridX == null || target.gridY == null) {
-        return "";
-      }
-      const dx = target.gridX - currentNode.gridX;
-      const dy = target.gridY - currentNode.gridY;
-      if (dx === 0 && dy < 0) return "上";
-      if (dx === 0 && dy > 0) return "下";
-      if (dy === 0 && dx < 0) return "左";
-      if (dy === 0 && dx > 0) return "右";
-      return "";
-    };
-
-    const slotItems = new Map<string, Array<typeof selectable[number]>>();
-    const ensureSlotItems = (slot: string) => {
-      let list = slotItems.get(slot);
-      if (!list) {
-        list = [];
-        slotItems.set(slot, list);
-      }
-      return list;
-    };
-    const appendPadCell = (slot: string, child?: HTMLElement) => {
-      const cell = document.createElement("div");
-      cell.className = `run-direction-cell run-direction-cell--${slot}`;
-      cell.dataset.slot = slot;
-      if (child) {
-        cell.append(child);
-      } else {
-        cell.classList.add("run-direction-cell--empty");
-      }
-      directionPad.append(cell);
-    };
-
-    for (const node of selectable) {
-      const dir = directionOf(node);
-      const slotKey =
-        dir === "上" ? "up" :
-        dir === "下" ? "down" :
-        dir === "左" ? "left" :
-        dir === "右" ? "right" :
-        "free";
-      ensureSlotItems(slotKey).push(node);
+    const receipt = renderBattleReceipt(snapshot);
+    if (receipt) options.append(receipt);
+    if (snapshot.lastActionMessage && !(receipt && snapshot.lastActionMessage.startsWith("战斗胜利"))) {
+      const feedback = document.createElement("p");
+      feedback.className = "expedition-receipt";
+      feedback.textContent = snapshot.lastActionMessage;
+      options.append(feedback);
     }
-
-    const buttonLabelBySlot: Record<string, string> = {
-      up: "进入",
-      down: "返回",
-      left: "左门",
-      right: "右门",
-    };
-
-    const buildNodeButtons = (slot: string) => {
-      const items = slotItems.get(slot) ?? [];
-      return items.map((node) => {
-        const label = buttonLabelBySlot[slot] ?? "移动";
-        const button = makeButton(label, false, async () => {
-          await controls.handlers.onChooseNode(node.id);
-          await controls.handlers.onEnterNode();
-        });
-        button.classList.add("run-direction-button");
-        return button;
-      });
-    };
-
-    appendPadCell("up", buildNodeButtons("up")[0]);
-    appendPadCell("left", buildNodeButtons("left")[0]);
-
-    let centerButton: HTMLElement | undefined;
     if (snapshot.phase === "stair" && snapshot.stairState) {
-      const dir = snapshot.stairState.direction;
-      const dirLabel = snapshot.stairState.isHiddenEntrance
-        ? "下楼"
-        : dir === "up"
-          ? "上楼"
-          : "下楼";
-      const stairButton = makeButton(dirLabel, false, () => controls.handlers.onStairUse());
-      stairButton.classList.add("run-direction-button", "run-direction-button--stair");
-      centerButton = stairButton;
+      const stairs = makeButton(stairActionLabel(snapshot.stairState), false, () => openRoomDialog(controls.eventDialog));
+      stairs.classList.add("expedition-stairs");
+      actions.append(stairs);
     }
-    appendPadCell("center", centerButton);
 
-    appendPadCell("right", buildNodeButtons("right")[0]);
-    appendPadCell("down", buildNodeButtons("down")[0]);
-    controls.mapOverlay.append(directionPad);
+    const doors = document.createElement("div");
+    doors.className = "expedition-door-list";
+    for (const node of available) {
+      if (controls.roomPanel.querySelector(`button[data-node-id="${node.id}"]`)) continue;
+      const button = makeButton(doorDestination(node), false, () => selectDoor(node.id));
+      button.classList.add("expedition-door");
+      button.dataset.nodeId = String(node.id);
+      button.setAttribute("aria-pressed", String(node.id === controls.pendingDoorId));
+      doors.append(button);
+    }
+    if (doors.childElementCount) options.append(doors);
+
+    const destination = available.find((node) => node.id === controls.pendingDoorId);
+    if (available.length) {
+      const direction = destination && roomDirection(room, destination);
+      const label = direction ? `穿过${roomDirectionNames[direction]}` : "进入相邻房间";
+      const guidance = document.createElement("p");
+      guidance.className = "expedition-door-guidance";
+      guidance.textContent = destination ? doorDestination(destination) : "点选墙边的门，查看去处。";
+      heading.append(guidance);
+      const enter = makeButton(label, !destination, async () => {
+        if (!destination || enter.disabled) return;
+        for (const button of controls.mapPanel.querySelectorAll("button")) button.disabled = true;
+        const scene = controls.roomPanel.querySelector<HTMLElement>(".grid-room");
+        const door = scene?.querySelector<HTMLElement>(`[data-node-id="${destination.id}"]`);
+        controls.pendingDoorId = null;
+        try {
+          if (scene && door) await animatePassage(scene, door, "leave");
+          if (await controls.handlers.onMoveToNode(destination.id)) return;
+        } catch (error) {
+          console.error(error);
+        }
+        if (paths.isConnected) {
+          controls.pendingDoorId = destination.id;
+          renderMapPanel(controls, snapshot);
+          const note = document.createElement("p");
+          note.className = "expedition-error";
+          note.setAttribute("role", "status");
+          note.textContent = "这扇门暂时无法进入，请重试。";
+          controls.mapOverlay.querySelector(".expedition-path-options")?.append(note);
+        }
+      });
+      enter.classList.add("expedition-enter");
+      enter.dataset.enterDoor = "";
+      actions.append(enter);
+    }
+    controls.mapOverlay.append(paths);
     controls.mapOverlay.classList.add("is-active");
-  } else if (snapshot.phase === "event" && snapshot.eventState) {
-    renderEventStageModal(controls, snapshot);
   } else if (snapshot.phase === "shop" && snapshot.shopState) {
     renderShopStageModal(controls, snapshot);
-  } else if (snapshot.phase === "reward" && snapshot.rewardState) {
-    renderRewardStageModal(controls, snapshot);
+    if (changed) void Promise.resolve(arrival).then(() => {
+      if (controls.root.dataset.phase === "shop" && controls.roomView === roomView) showShop(controls, true);
+    });
   }
 
   if (nextModalState && previousModalType === nextModalState.type && previousScrollTop > 0) {
@@ -1630,42 +1600,16 @@ function renderMapPanel(host: HTMLDivElement, controls: RunControls, snapshot: R
       nextScrollTarget.scrollTop = previousScrollTop;
     }
   }
-}
-
-export function renderBattleResultStageOverlay(controls: RunControls, onContinue: () => void | Promise<void>) {
-  const existingModal = controls.mapOverlay.querySelector<HTMLElement>(
-    ".run-stage-modal[data-stage-modal='battle-result']",
-  );
-  if (existingModal) {
-    controls.mapOverlay.classList.add("run-map-overlay--modal");
-    controls.mapOverlay.classList.add("is-active");
-    return;
-  }
-
-  controls.mapOverlay.replaceChildren();
-  const { modal, body } = createStageModal("战斗结算", "战斗已结束，继续处理奖励");
-  modal.dataset.stageModal = "battle-result";
-  const summary = document.createElement("div");
-  summary.className = "run-stage-modal__summary";
-  summary.textContent = "队伍保持在同一战场中，查看奖励后继续完成战利品 / 三选一选择。";
-  body.append(summary);
-
-  const actions = document.createElement("div");
-  actions.className = "run-stage-modal__actions";
-  const button = makeButton("查看奖励", false, onContinue);
-  button.classList.add("run-stage-modal__button");
-  actions.append(button);
-  body.append(actions);
-
-  controls.mapOverlay.append(modal);
-  controls.mapOverlay.classList.add("run-map-overlay--modal");
-  controls.mapOverlay.classList.add("is-active");
+  return arrival;
 }
 
 export function renderRunControls(controls: RunControls, snapshot: RunSnapshot | null, logs: string[]) {
   if (!snapshot) {
+    renderRewardScreen(controls, null);
+    renderRoomDialog(controls, null);
     controls.status.textContent = "run: loading | Run 加载中";
-    controls.mapPanel.replaceChildren();
+    controls.roomPanel.replaceChildren();
+    controls.atlasPanel.replaceChildren();
     controls.mapOverlay.replaceChildren();
     controls.mapOverlay.classList.remove("is-active");
     controls.teamPanel.replaceChildren();
@@ -1674,19 +1618,14 @@ export function renderRunControls(controls: RunControls, snapshot: RunSnapshot |
     return;
   }
 
+  controls.root.dataset.phase = snapshot.phase;
   controls.autoRouteByPhase(snapshot.phase);
 
-  // 顶部状态条简要显示
-  if (snapshot.phase === "battle") {
-    controls.status.textContent = `战斗中 · 节点 ${snapshot.currentNodeId ?? "-"}`;
-  } else {
-    const msg = snapshot.lastActionMessage ? ` | ${snapshot.lastActionMessage}` : "";
-    controls.status.textContent = `阶段: ${snapshot.phase}${msg}`;
-  }
-
-  renderMapPanel(controls.mapPanel, controls, snapshot);
+  renderExpeditionHeader(controls.status, snapshot);
+  const arrival = renderMapPanel(controls, snapshot);
   renderTeamPanel(controls.teamPanel, controls, snapshot);
   renderInfoPanel(controls.infoPanel, controls, snapshot);
+  renderRewardScreen(controls, snapshot, arrival);
 
   controls.logList.replaceChildren(
     ...logs.map((entry) => {

@@ -115,11 +115,11 @@ local function applyHealAmount(hero, ally, baseDice, flatBonus, sourceSkillId, s
     return healAmount
 end
 
-local function getLowestHpAllies(hero, includeSelf, count)
+local function getLowestHpAllies(hero, includeSelf, count, canAid)
     local BattleFormation = require("modules.battle_formation")
     local picked = {}
     for _, ally in ipairs(BattleFormation.GetFriendTeam(hero) or {}) do
-        if isAlive(ally) and (includeSelf or not sameUnit(ally, hero)) then
+        if isAlive(ally) and (includeSelf or not sameUnit(ally, hero)) and (not canAid or canAid(ally)) then
             picked[#picked + 1] = ally
         end
     end
@@ -246,7 +246,7 @@ function ClericBuildPassives.PerformBasicSpellAttack(hero, target, skill)
     local BattleSkill = require("modules.battle_skill")
     local sparkDice = getBasicSpellStageDice(skill)
     local spellAbilityMod = getClericSpellAbilityMod(hero)
-    if BattleSkill.IsAlly(hero, target) then
+    if BattleSkill.IsAlly(hero, target) or #BattleSkill.FilterGridTargets(hero, skill, { target }) == 0 then
         return 0
     end
     local BattlePassiveSkill = require("modules.battle_passive_skill")
@@ -333,19 +333,30 @@ function ClericBuildPassives.PerformHealingWord(hero, skill, lockedTargets)
         and hero.buildState.skillMods[IDS.cleric_healing_word]
         or {}
     local healLowestCount = math.max(1, math.floor(tonumber(mods and mods.healLowestCount) or 1))
+    local BattleGrid = require("modules.battle_grid")
+    local BattleSkill = require("modules.battle_skill")
+    local grid = BattleGrid.Position(hero)
     local targets = {}
+    local seen = {}
     if type(lockedTargets) == "table" then
         for _, ally in ipairs(lockedTargets) do
             local resolvedAlly = resolveAliveUnit(ally)
-            if resolvedAlly then
+            if resolvedAlly and BattleSkill.CanGridAid(hero, resolvedAlly, skill) and not seen[resolvedAlly.instanceId] then
                 targets[#targets + 1] = resolvedAlly
+                seen[resolvedAlly.instanceId] = true
             end
             if #targets >= healLowestCount then
                 break
             end
         end
     end
-    if #targets == 0 then
+    if grid and #targets < healLowestCount then
+        local more = getLowestHpAllies(hero, true, healLowestCount - #targets, function(ally)
+            return not seen[ally.instanceId] and (ally.hp or 0) < (ally.maxHp or 0)
+                and BattleSkill.CanGridAid(hero, ally, skill)
+        end)
+        for _, ally in ipairs(more) do targets[#targets + 1] = ally end
+    elseif #targets == 0 then
         targets = getLowestHpAllies(hero, true, healLowestCount)
     end
     local primaryTarget = targets[1]
@@ -384,26 +395,39 @@ function ClericBuildPassives.ActivateSanctuary(hero, skill, lockedTargets)
     local blessSaveBonus = math.max(1, math.floor(tonumber(blessMods and blessMods.blessSaveBonus) or 1))
     local blessTempHpFlat = math.max(0, math.floor(tonumber(blessMods and blessMods.blessTempHpFlat) or 0))
     local blessAcBonus = math.max(0, math.floor(tonumber(blessMods and blessMods.blessAcBonus) or 0))
-    local targetRow = nil
-    if type(lockedTargets) == "table" and #lockedTargets > 0 then
-        targetRow = getRowOfUnit(resolveAliveUnit(lockedTargets[1]))
-    end
-    if not targetRow then
-        local frontAllies = collectAliveAlliesInRow(hero, 1)
-        local backAllies = collectAliveAlliesInRow(hero, 2)
-        local frontInjured = 0
-        local backInjured = 0
-        for _, ally in ipairs(frontAllies) do
-            if (tonumber(ally.hp) or 0) < (tonumber(ally.maxHp) or 0) then
-                frontInjured = frontInjured + 1
-            end
+    local BattleGrid = require("modules.battle_grid")
+    local BattleSkill = require("modules.battle_skill")
+    local targetRow
+    local affectedTargets
+    runtime.clericSanctuaryGridTargets = nil
+    if BattleGrid.Position(hero) then
+        local anchor = lockedTargets and resolveAliveUnit(lockedTargets[1])
+        if not anchor or not BattleSkill.CanGridAid(hero, anchor, skill) then anchor = hero end
+        affectedTargets = BattleSkill.ExpandAreaTargets(anchor, { includeRow = true, includeColumn = false })
+        runtime.clericSanctuaryGridTargets = {}
+        for _, ally in ipairs(affectedTargets) do runtime.clericSanctuaryGridTargets[ally.instanceId] = true end
+    else
+        if type(lockedTargets) == "table" and #lockedTargets > 0 then
+            targetRow = getRowOfUnit(resolveAliveUnit(lockedTargets[1]))
         end
-        for _, ally in ipairs(backAllies) do
-            if (tonumber(ally.hp) or 0) < (tonumber(ally.maxHp) or 0) then
-                backInjured = backInjured + 1
+        if not targetRow then
+            local frontAllies = collectAliveAlliesInRow(hero, 1)
+            local backAllies = collectAliveAlliesInRow(hero, 2)
+            local frontInjured = 0
+            local backInjured = 0
+            for _, ally in ipairs(frontAllies) do
+                if (tonumber(ally.hp) or 0) < (tonumber(ally.maxHp) or 0) then
+                    frontInjured = frontInjured + 1
+                end
             end
+            for _, ally in ipairs(backAllies) do
+                if (tonumber(ally.hp) or 0) < (tonumber(ally.maxHp) or 0) then
+                    backInjured = backInjured + 1
+                end
+            end
+            targetRow = (backInjured > frontInjured) and 2 or 1
         end
-        targetRow = (backInjured > frontInjured) and 2 or 1
+        affectedTargets = collectAliveAlliesInRow(hero, targetRow)
     end
     runtime.clericSanctuaryExpireRound = getRound() + 2
     runtime.clericSanctuaryTargetRow = targetRow
@@ -412,7 +436,6 @@ function ClericBuildPassives.ActivateSanctuary(hero, skill, lockedTargets)
     runtime.clericSanctuaryTempHpFlat = blessTempHpFlat
     runtime.clericSanctuaryAcBonus = blessAcBonus
     syncTimedBuff(hero, SANCTUARY_BUFF_ID, runtime.clericSanctuaryExpireRound)
-    local affectedTargets = collectAliveAlliesInRow(hero, targetRow)
     for _, ally in ipairs(affectedTargets) do
         if not sameUnit(ally, hero) then
             syncTimedBuff(ally, SANCTUARY_BUFF_ID, runtime.clericSanctuaryExpireRound)
@@ -421,7 +444,7 @@ function ClericBuildPassives.ActivateSanctuary(hero, skill, lockedTargets)
             grantTempHp(ally, blessTempHpFlat, skill and skill.name or "祝福术")
         end
     end
-    local rowLabel = targetRow == 1 and "前排" or "后排"
+    local rowLabel = not targetRow and "落点同排友军" or (targetRow == 1 and "前排" or "后排")
     BuildPassiveCommon.PublishCombatLog(string.format("%s 使用%s：%s获得祝福护持（攻击检定 +%d，豁免检定 +%d%s%s）",
         hero.name or "Unknown",
         skill and skill.name or "祝福术",
@@ -433,15 +456,18 @@ function ClericBuildPassives.ActivateSanctuary(hero, skill, lockedTargets)
     return 1, affectedTargets
 end
 
-local function getBlessBonuses(source)
+local function getBlessBonuses(source, recipient)
     local runtime = ensureRuntime(source)
     if (tonumber(runtime.clericSanctuaryExpireRound) or -1) < getRound() then
-        return 0, 0, 0, nil
+        return 0, 0, 0
     end
+    local area = runtime.clericSanctuaryGridTargets
+    local blessed = area and area[recipient.instanceId]
+        or (not area and runtime.clericSanctuaryTargetRow == getRowOfUnit(recipient))
+    if not blessed then return 0, 0, 0 end
     return math.max(0, tonumber(runtime.clericSanctuaryAttackBonus) or 0),
         math.max(0, tonumber(runtime.clericSanctuarySaveBonus) or 0),
-        math.max(0, tonumber(runtime.clericSanctuaryAcBonus) or 0),
-        tonumber(runtime.clericSanctuaryTargetRow)
+        math.max(0, tonumber(runtime.clericSanctuaryAcBonus) or 0)
 end
 
 function ClericBuildPassives.GetAuraAcBonus(defender, attacker)
@@ -449,14 +475,11 @@ function ClericBuildPassives.GetAuraAcBonus(defender, attacker)
     if not isAlive(defender) then
         return 0
     end
-    local defenderRow = getRowOfUnit(defender)
     local total = 0
     for _, ally in ipairs(BattleFormation.GetFriendTeam(defender) or {}) do
         if isAlive(ally) then
-            local _, _, acBonus, targetRow = getBlessBonuses(ally)
-            if targetRow and targetRow == defenderRow then
-                total = total + acBonus
-            end
+            local _, _, acBonus = getBlessBonuses(ally, defender)
+            total = total + acBonus
         end
     end
     return total
@@ -468,13 +491,10 @@ function ClericBuildPassives.GetAuraSaveBonus(defender, saveType)
         return 0
     end
     local total = 0
-    local defenderRow = getRowOfUnit(defender)
     for _, ally in ipairs(BattleFormation.GetFriendTeam(defender) or {}) do
         if isAlive(ally) then
-            local _, saveBonus, _, targetRow = getBlessBonuses(ally)
-            if targetRow and targetRow == defenderRow then
-                total = total + saveBonus
-            end
+            local _, saveBonus = getBlessBonuses(ally, defender)
+            total = total + saveBonus
         end
     end
     return total
@@ -485,14 +505,11 @@ function ClericBuildPassives.GetAuraAttackBonus(attacker, defender)
     if not isAlive(attacker) then
         return 0
     end
-    local attackerRow = getRowOfUnit(attacker)
     local total = 0
     for _, ally in ipairs(BattleFormation.GetFriendTeam(attacker) or {}) do
         if isAlive(ally) then
-            local attackBonus, _, _, targetRow = getBlessBonuses(ally)
-            if targetRow and targetRow == attackerRow then
-                total = total + attackBonus
-            end
+            local attackBonus = getBlessBonuses(ally, attacker)
+            total = total + attackBonus
         end
     end
     return total
@@ -519,9 +536,12 @@ function ClericBuildPassives.PerformTurnUndead(hero, skill, lockedTargets)
         and hero.buildState.skillMods[IDS.cleric_turn_undead]
         and tonumber(hero.buildState.skillMods[IDS.cleric_turn_undead].executeThresholdPct)
         or 0
+    local gridTargets = BattleSkill.GetGridEnemyTargets(hero, skill)
     local targetPool = lockedTargets
     if type(targetPool) ~= "table" or #targetPool == 0 then
-        targetPool = BattleFormation.GetEnemyTeam(hero) or {}
+        targetPool = gridTargets or BattleFormation.GetEnemyTeam(hero) or {}
+    elseif gridTargets then
+        targetPool = BattleSkill.FilterGridTargets(hero, skill, targetPool)
     end
     for _, target in ipairs(targetPool) do
         target = resolveAliveUnit(target)

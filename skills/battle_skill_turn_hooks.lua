@@ -65,6 +65,7 @@ function BattleSkillTurnHooks.ReviveLatestDeadAlly(hero, optsOrPct)
     BattleAttribute.SetHpByVal(latestDead, reviveHp)
     latestDead.isAlive = true
     latestDead.isDead = false
+    require("modules.battle_grid").RegisterSpawn(latestDead)
     latestDead.__deadOrder = nil
 
     -- Revival sickness: apply as an attribute-layer multiplier so it stacks with other bonuses.
