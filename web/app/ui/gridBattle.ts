@@ -2,7 +2,7 @@ import { GridBattleAudio } from "./gridBattleAudio";
 import { GridBattleEffects } from "./gridBattleEffects";
 import { LuaBattleHost } from "../lua/LuaBattleHost";
 import type { BattleEvent, BattleSnapshot, GridPoint, UnitState } from "../types/battle";
-import { animatePassage, battleRoomView, coordinate, createGridRoom, createGridToken, gridPoints, roomSides, sameCell, type RoomSide } from "./gridRoom";
+import { animatePassage, battleRoomView, coordinate, createGridPortrait, createGridRoom, createGridToken, gridPoints, roomSides, sameCell, type RoomSide } from "./gridRoom";
 import type { RunBattleSettlement } from "../types/roguelike";
 import { formatBattleRewards } from "./expeditionMap";
 import "./gridBattle.css";
@@ -65,6 +65,7 @@ function eventText(event: BattleEvent) {
 type GridSession = {
   title: string;
   walls: GridPoint[];
+  tacticalBrief?: string;
   doors: RoomSide[];
   entrySide?: RoomSide;
   useMapOrientation?: boolean;
@@ -112,7 +113,7 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
         <button type="button" data-fullscreen hidden aria-label="进入全屏">⛶</button>
       </div>
     </header>
-    <p class="grid-instructions">击败敌方小队。点选英雄后可在高亮的部署区布阵。单位可先移动再出手。中央断墙挡路和射线。</p>
+    <p class="grid-instructions">击败敌方小队。点选英雄后可在高亮的部署区布阵。墙壁挡路和射线。</p>
     <div class="grid-layout">
       <section class="grid-map" aria-label="战场">
         <div class="grid-controls">
@@ -193,7 +194,7 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
   arena.append(effectsLayer);
   root.querySelector(".grid-controls")?.after(room);
   const banner = root.querySelector<HTMLElement>("[data-action-banner]")!;
-  if (session.entrySide) banner.textContent = `从${roomSides[entrySide]}门进入，选择阵型`;
+  if (session.entrySide) banner.textContent = session.tacticalBrief ?? `从${roomSides[entrySide]}门进入，选择阵型`;
   const compact = window.matchMedia("(max-width: 720px)");
   const layout = root.querySelector<HTMLElement>(".grid-layout")!;
   const details = root.querySelector<HTMLElement>(".grid-battle-details")!;
@@ -453,7 +454,14 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
       if (skill.cooldown > 0) info.push(`冷却 ${skill.cooldown} 轮`);
       skills.append(listItem(info.join(" · ")));
     }
-    inspection.replaceChildren(title, attributes);
+    const identity = document.createElement("div");
+    identity.className = "grid-inspect-identity";
+    identity.dataset.team = unit.team;
+    identity.dataset.alive = String(unit.isAlive);
+    const summary = document.createElement("div");
+    summary.append(title, attributes);
+    identity.append(createGridPortrait(unit, unit.isAlive), summary);
+    inspection.replaceChildren(identity);
     if (unit.gridMovement != null && unit.gridBasicAttacks != null) {
       const action = document.createElement("p");
       action.textContent = `移动 ${unit.gridMovement} 格/回合 · 基础普攻 ${unit.gridBasicAttacks} 击`;

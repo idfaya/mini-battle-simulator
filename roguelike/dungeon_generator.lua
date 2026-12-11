@@ -1,5 +1,6 @@
 local Floors = require("config.tables.floors")
 local RunEventConfig = require("config.roguelike.run_event_config")
+local SkeletonWatch = require("config.roguelike.skeleton_watch")
 local Rng = require("roguelike.rng")
 
 ---@alias DungeonRoomType
@@ -17,6 +18,8 @@ local Rng = require("roguelike.rng")
 
 ---@class DungeonRoomPayload
 ---@field battlePoolId integer|nil
+---@field battleId integer|nil
+---@field skeletonWatch { east: boolean, south: boolean }|nil
 ---@field eventId integer|nil
 ---@field shopId integer|nil
 ---@field campId integer|nil
@@ -389,6 +392,36 @@ local function buildPayload(template, roomType, rng, chapterId, usedEventIds)
     return payload
 end
 
+local function placeSkeletonWatch(rooms, startRoomId, floorDepth, roomCount)
+    for index = 1, roomCount do
+        local room = rooms[makeRoomId(floorDepth, index)]
+        if room.roomType == "battle_normal" and #room.neighbors == 2 then
+            local first, second = rooms[room.neighbors[1]], rooms[room.neighbors[2]]
+            local side = first.gridY == room.gridY and first or second
+            local front = side == first and second or first
+            if side.gridY == room.gridY and front.gridX == room.gridX then
+                local pending, reachable = { startRoomId }, { [startRoomId] = true }
+                local head = 1
+                while head <= #pending do
+                    for _, neighborId in ipairs(rooms[pending[head]].neighbors) do
+                        if neighborId ~= room.id and not reachable[neighborId] then
+                            reachable[neighborId] = true
+                            pending[#pending + 1] = neighborId
+                        end
+                    end
+                    head = head + 1
+                end
+                if reachable[side.id] and reachable[front.id] then
+                    room.payload.battleId = SkeletonWatch.battleId
+                    room.payload.skeletonWatch = { east = side.gridX > room.gridX, south = front.gridY > room.gridY }
+                    room.title = SkeletonWatch.title
+                    return
+                end
+            end
+        end
+    end
+end
+
 ---Generate one floor; returns FloorState or nil, err.
 ---@param seed integer
 ---@param floorDepth integer       -- 1..N within dungeon (or HIDDEN_FLOOR_DEPTH for hidden)
@@ -534,6 +567,9 @@ function DungeonGenerator.GenerateFloor(seed, floorDepth, chapterId, template, o
                 end
 
                 local startRoomId = makeRoomId(floorDepth, startCellIdx)
+                if chapterId == 101 and floorDepth == 2 then
+                    placeSkeletonWatch(rooms, startRoomId, floorDepth, #cells)
+                end
                 local downStairRoomId = downStairIdx and makeRoomId(floorDepth, downStairIdx) or nil
                 local upStairRoomId = (hasUpStair and upStairIdx) and makeRoomId(floorDepth, upStairIdx) or nil
 

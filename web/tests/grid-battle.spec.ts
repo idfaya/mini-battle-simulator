@@ -79,6 +79,7 @@ test("custom deployment is playable on a narrow screen", async ({ page }) => {
 });
 
 test("portrait encounter supports inspection, forecast, pause, report and replay", async ({ page }) => {
+  test.setTimeout(45_000);
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/?mode=auto-battle");
   await expect(battleStatus(page)).toHaveText("战前部署");
@@ -94,6 +95,23 @@ test("portrait encounter supports inspection, forecast, pause, report and replay
   await expect(details).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("[data-inspect]")).toBeHidden();
   await expect(room.getByRole("group", { name: "6 列 8 行" })).toBeVisible();
+  const portraits = room.locator("img.grid-portrait");
+  await expect(portraits).toHaveCount(7);
+  await expect.poll(() => portraits.evaluateAll((images) =>
+    images.filter((image) => (image as HTMLImageElement).naturalWidth > 0).length)).toBe(7);
+  await expect(cell(page, "B1").locator(".grid-portrait")).toHaveAttribute("data-portrait-id", "900006");
+  await expect(cell(page, "H2").locator(".grid-portrait")).toHaveAttribute("data-portrait-id", "910008");
+  const healthBars = room.getByRole("meter");
+  await expect(healthBars).toHaveCount(7);
+  const allyBar = cell(page, "B1").getByRole("meter", { name: "盗贼生命" });
+  const enemyBar = cell(page, "H2").getByRole("meter", { name: "斥候弓手生命" });
+  const portraitBox = (await cell(page, "H2").locator(".grid-emblem").boundingBox())!;
+  const barBox = (await enemyBar.boundingBox())!;
+  expect(barBox.height).toBeGreaterThanOrEqual(5);
+  expect(barBox.y).toBeGreaterThanOrEqual(portraitBox.y + portraitBox.height);
+  await expect(allyBar.locator(".grid-health-fill")).toHaveCSS("background-color", "rgb(160, 237, 133)");
+  await expect(enemyBar.locator(".grid-health-fill")).toHaveCSS("background-color", "rgb(255, 142, 114)");
+  await expect(enemyBar.locator(".grid-health-fill")).toHaveAttribute("style", "width: 100%;");
   const westDoor = room.locator('[data-room-edge="west"] .grid-room-door');
   const eastDoor = room.locator('[data-room-edge="east"] .grid-room-door');
   expect((await westDoor.boundingBox())!.y).toBeGreaterThan((await cell(page, "B1").boundingBox())!.y);
@@ -103,6 +121,7 @@ test("portrait encounter supports inspection, forecast, pause, report and replay
   expect(walls[0]!.x).toBeLessThan(walls[1]!.x);
   await cell(page, "H2").click();
   await expect(page.locator("[data-inspect]")).toContainText("斥候弓手 · 敌军 · H2");
+  await expect(page.locator("[data-inspect] .grid-portrait")).toHaveAttribute("data-portrait-id", "910008");
   await expect(page.locator("[data-inspect]")).toContainText("远程基础攻击");
   await expect(page.locator("[data-inspect]")).toContainText("射程 5 格");
   await expect(page.locator("[data-inspect]")).toContainText("移动 2 格/回合 · 基础普攻 1 击");
@@ -118,15 +137,47 @@ test("portrait encounter supports inspection, forecast, pause, report and replay
   await page.getByRole("button", { name: "南北夹击" }).click();
   await expect(page.locator("[data-opening]")).toBeHidden();
 
+  const effects = page.locator(".grid-effects");
+  await effects.evaluate((layer) => {
+    new MutationObserver((records) => {
+      const additions = records.flatMap((record) => [...record.addedNodes])
+        .filter((node): node is HTMLElement => node instanceof HTMLElement);
+      if (additions.some((node) => node.dataset.weapon === "sword" || node.dataset.weapon === "dagger")) {
+        layer.setAttribute("data-melee-weapon-seen", "true");
+      }
+      const labels = additions.filter((node) => node.dataset.effect === "skill-name");
+      if (labels.some((label) => /基础武器攻击|远程基础攻击/.test(label.textContent ?? ""))) {
+        layer.setAttribute("data-basic-label-seen", "true");
+      }
+    }).observe(layer, { childList: true });
+  });
   await start.click();
   const pause = page.getByRole("button", { name: "暂停", exact: true });
   const skip = page.getByRole("button", { name: "跳到结算" });
   await expectOneScreen(page, room, pause, skip);
+  const skillName = room.locator('.grid-effect[data-effect="skill-name"]').first();
+  await expect(skillName).toHaveText(/\S+/, { timeout: 15_000 });
+  await expect(skillName).not.toHaveText(/基础武器攻击|远程基础攻击/);
+  const label = await skillName.boundingBox();
+  const caster = await skillName.getAttribute("data-caster");
+  expect(label).not.toBeNull();
+  expect(label!.x).toBeGreaterThanOrEqual(frame.x);
+  expect(label!.x + label!.width).toBeLessThanOrEqual(frame.x + frame.width);
+  expect(caster).toBeTruthy();
   await pause.click();
   await expect(battleStatus(page)).toHaveText(/已暂停/);
+  await expect.poll(() => skillName.evaluate((element) => element.getAnimations()[0]?.playState)).toBe("paused");
   await expect(page.getByRole("button", { name: "继续战斗" })).toBeVisible();
   await page.getByRole("button", { name: "继续战斗" }).click();
   await expect(battleStatus(page)).toHaveText(/自动战斗/);
+  await page.getByLabel("播放速度").selectOption("4");
+  await expect.poll(() => healthBars.evaluateAll((bars) => bars.some((bar) => {
+    const hp = Number(bar.getAttribute("aria-valuenow"));
+    const maxHp = Number(bar.getAttribute("aria-valuemax"));
+    const fill = bar.firstElementChild!.getBoundingClientRect().width;
+    return hp > 0 && hp < maxHp && fill > 0 && fill < bar.getBoundingClientRect().width - 2;
+  })), { timeout: 15_000 }).toBe(true);
+  await expect(effects).toHaveAttribute("data-melee-weapon-seen", "true", { timeout: 10_000 });
   await skip.click();
   await expect(battleStatus(page)).toHaveText(/我方获胜 · 第 \d+ 轮/, { timeout: 25_000 });
   await expect(page.locator("[data-enemies]")).toHaveText("敌军 0/3");
@@ -140,9 +191,14 @@ test("portrait encounter supports inspection, forecast, pause, report and replay
   await page.getByRole("button", { name: "返回战场" }).click();
   await expectOneScreen(page, room, replay);
   await expect(reportScreen).toBeHidden();
+  const emptyBar = room.locator('[data-alive="false"] .grid-health[aria-valuenow="0"]').first();
+  await expect(emptyBar).toBeVisible();
+  await expect(emptyBar.locator(".grid-health-fill")).toHaveCSS("width", "0px");
   await page.getByRole("button", { name: "查看战报" }).click();
   await page.getByText("战斗记录", { exact: true }).click();
   await expect(page.locator('[data-event="HeroDied"]').last()).toBeVisible();
+  await expect(page.locator(".grid-log")).toContainText(/基础武器攻击|远程基础攻击/);
+  await expect(effects).not.toHaveAttribute("data-basic-label-seen", "true");
   await expectOneScreen(page, reportScreen, replay);
   await replay.click();
   await expect(battleStatus(page)).toHaveText(/自动战斗/);

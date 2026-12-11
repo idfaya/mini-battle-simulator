@@ -1341,6 +1341,13 @@ local function ExecuteInlineBasicAttackCast(hero, target, normalSkill, opts)
                 effect = "ranger_basic_attack_projectile",
                 target = target,
             }, 2))
+    elseif BattleGrid.Position(hero) and BattleSkill.GetGridSkillRules(normalSkill).gridRange == 1 then
+        BattleEvent.Publish(BattleVisualEvents.SKILL_TIMELINE_FRAME,
+            BattleVisualEvents.BuildSkillTimelineFrame(hero, normalSkill, {
+                frame = 12,
+                op = "attack",
+                target = target,
+            }, 2))
     end
 
     local totalDamage = BattleSkill.ExecuteDefaultAttackWithPassive(hero, targets, normalSkill) or 0

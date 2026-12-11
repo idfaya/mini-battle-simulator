@@ -158,6 +158,11 @@ test("leaving by the west door deploys the party at the east door of an encounte
 test("the entrance south door reaches the north door of the next battle room", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/?seed=2");
+  const explorationCell = page.getByRole("group", { name: "探索房间" }).locator('[data-cell="A1"]');
+  await expect(explorationCell).toBeVisible();
+  const square = (await explorationCell.boundingBox())!;
+  expect(square.width).toBeCloseTo(square.height, 1);
+  await expect(page.getByRole("button", { name: "放大棋盘" })).toHaveCount(0);
   const exit = page.locator('[data-room-edge="south"][data-wall-edge="south"] button');
   await expect(exit).toHaveAttribute("data-node-id", "1002");
   await exit.click();
@@ -167,6 +172,13 @@ test("the entrance south door reaches the north door of the next battle room", a
   const door = room.locator('[data-room-edge="north"][data-wall-edge="north"] [data-entry="true"]');
   await expect(door).toHaveText("北门");
   await expectOneScreen(page, room, door);
+  const fit = await room.locator(".grid-arena").evaluate((arena) => {
+    const board = arena.querySelector(".grid-board")!.getBoundingClientRect();
+    return { spareWidth: arena.clientWidth - board.width, spareHeight: arena.clientHeight - board.height };
+  });
+  expect(fit.spareWidth).toBeGreaterThanOrEqual(-1);
+  expect(fit.spareHeight).toBeGreaterThanOrEqual(-1);
+  expect(Math.min(fit.spareWidth, fit.spareHeight)).toBeLessThan(1);
   const allies = room.locator('[data-team="left"]').first();
   const enemies = room.locator('[data-team="right"]').first();
   expect((await door.boundingBox())!.y).toBeLessThan((await allies.boundingBox())!.y);
@@ -175,4 +187,77 @@ test("the entrance south door reaches the north door of the next battle room", a
   expect(run.currentNodeId).toBe(1002);
   expect(run.roomEntrySide).toBe("north");
   expect(run.battleSnapshot?.leftTeam.every((hero) => hero.gridPosition && hero.gridPosition.y <= 2)).toBe(true);
+
+  const readCells = () => room.locator("[data-cell]").evaluateAll((tiles) => tiles.map((tile) => {
+    const { width, height } = tile.getBoundingClientRect();
+    return { width, height };
+  }));
+  const dimensions = { width: square.width, height: square.height };
+  expect(await readCells()).toEqual(Array(48).fill(dimensions));
+  await page.getByRole("button", { name: "开始自动战斗" }).click();
+  expect(await readCells()).toEqual(Array(48).fill(dimensions));
+});
+
+test("the skeleton watch has a defended front and a playable flank", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const layouts = [];
+  const forecasts = [];
+
+  for (const sideDoor of [false, true]) {
+    const page = await browser.newPage({ viewport: { width: 320, height: 680 }, isMobile: true, hasTouch: true });
+    try {
+      await page.goto("/?seed=53");
+      const enter = async (id: number, hint?: string) => {
+        const door = page.locator(`.grid-room-door[data-node-id="${id}"]`);
+        if (hint) await expect(door).toHaveAccessibleName(new RegExp(hint));
+        await door.tap();
+        if (hint) await expect(page.locator(".expedition-door-guidance")).toHaveText(hint);
+        await page.locator("[data-enter-door]").tap();
+      };
+      const passEvent = async () => {
+        const event = page.locator("dialog[open]");
+        await event.getByRole("button", { name: /零风险/ }).first().tap();
+        await event.locator(".run-stage-modal__actions button").first().tap();
+      };
+      await enter(1002);
+      await passEvent();
+      await enter(1003);
+      await page.getByRole("button", { name: "下楼", exact: true }).tap();
+      await page.getByRole("dialog", { name: "楼梯" }).getByRole("button", { name: "下楼", exact: true }).tap();
+      await enter(2002);
+      await passEvent();
+      await enter(2004);
+      if (sideDoor) {
+        await enter(2007);
+        await enter(2008);
+      }
+      await enter(2005, sideDoor ? "门后能听见弓弦声" : "门后有骨甲碰撞声");
+      const battlefield = page.getByRole("group", { name: "战斗房间" });
+      const start = page.getByRole("button", { name: "开始自动战斗" });
+      await expect(page.getByRole("heading", { name: "骷髅卫所" })).toBeVisible();
+      await expect(page.locator("[data-action-banner]")).toContainText(sideDoor ? "侧门" : "正门");
+      await expectOneScreen(page, battlefield, start);
+      await expect(battlefield.locator(".grid-room-door")).toHaveCount(2);
+      await expect(battlefield.locator('[data-cell][data-wall="true"]')).toHaveCount(5);
+      const encounter = await snapshot(page);
+      expect(sideDoor ? ["east", "west"] : ["south", "north"]).toContain(encounter.roomEntrySide);
+      const opening = encounter.battleSnapshot!.rightTeam;
+      expect(opening.map((unit) => unit.name)).toEqual(["骷髅兵", "骸骨弓手", "骸骨弓手"]);
+      expect(opening[0].gridMovement).toBe(0);
+      layouts.push(opening.map(({ gridPosition }) => gridPosition));
+      await page.getByRole("button", { name: "预演首轮" }).tap();
+      const forecast = await page.locator("[data-opening] li").allTextContents();
+      expect(forecast.some((line) => line.includes("骷髅兵移动"))).toBeFalsy();
+      forecasts.push(forecast);
+      await start.tap();
+      await page.getByRole("button", { name: "跳到结算" }).tap();
+      const result = page.getByRole("dialog", { name: "战斗结算" });
+      await expect(result).toBeVisible({ timeout: 35_000 });
+      await expect(result.getByRole("status")).toHaveText(/我方获胜/);
+    } finally {
+      await page.close();
+    }
+  }
+  expect(layouts[0]).toEqual(layouts[1]);
+  expect(forecasts[0]).not.toEqual(forecasts[1]);
 });

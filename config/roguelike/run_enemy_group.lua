@@ -22,6 +22,15 @@ local runtimeGroupIds = {}
 
 ---@type table<integer, RunEnemyGroupEntry>
 RunEnemyGroup.GROUPS = {
+    [101005] = {
+        id = 101005,
+        code = "skeleton_watch_opening",
+        name = "骷髅卫所守军",
+        front = { 910004 },
+        back = { 910013, 910013 },
+        elite = {},
+        guards = {},
+    },
     [101001] = {
         id = 101001,
         code = "frontier_scouts_opening",

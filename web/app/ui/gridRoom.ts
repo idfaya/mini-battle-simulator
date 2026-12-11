@@ -72,32 +72,72 @@ export function createGridRoom(label: string, doors: RoomSide[], entrySide?: Roo
   const board = document.createElement("div");
   board.className = "grid-board";
   board.setAttribute("role", "group");
-  board.setAttribute("aria-label", `${view?.columns ?? gridWidth} 列 ${view?.rows ?? gridHeight} 行`);
-  if (view) {
-    room.dataset.view = "portrait";
-    board.style.setProperty("--battle-columns", String(view.columns));
-    board.style.setProperty("--battle-rows", String(view.rows));
-  }
+  const columns = view?.columns ?? gridWidth;
+  const rows = view?.rows ?? gridHeight;
+  board.setAttribute("aria-label", `${columns} 列 ${rows} 行`);
+  board.style.setProperty("--room-columns", String(columns));
+  board.style.setProperty("--room-rows", String(rows));
+  if (view) room.dataset.view = "portrait";
   arena.append(board);
   room.append(arena);
   return { room, arena, board };
 }
 
-export function createGridToken(unit: { name: string; classId: number; hp: number; maxHp: number }, alive: boolean) {
-  const roleGlyphs: Record<number, string> = { 1: "刃", 2: "盾", 5: "弓", 6: "✦" };
-  const token = document.createElement("span");
-  token.className = "grid-token";
+const portraits = import.meta.glob<string>("../assets/grid-portraits/*.webp", {
+  eager: true,
+  import: "default",
+  query: "?inline",
+});
+const heroPortraitsByClass = [0, 900006, 900005, 900001, 900009, 900008, 900007, 900002, 900003, 900004, 900010];
+const roleGlyphs: Record<number, string> = { 1: "刃", 2: "盾", 5: "弓", 6: "✦" };
+
+type PortraitUnit = { classId: number; configId?: number; heroId?: number; team?: "left" | "right" };
+
+export function createGridPortrait(unit: PortraitUnit, alive: boolean) {
   const emblem = document.createElement("span");
   emblem.className = "grid-emblem";
   emblem.textContent = alive ? (roleGlyphs[unit.classId] ?? "✧") : "×";
   emblem.setAttribute("aria-hidden", "true");
+  if (!alive) emblem.dataset.defeated = "true";
+
+  const configId = unit.configId ?? unit.heroId;
+  const portraitId = configId && portraits[`../assets/grid-portraits/${configId}.webp`] ? configId
+    : unit.team === "right" ? 910002 : heroPortraitsByClass[unit.classId];
+  const src = portraits[`../assets/grid-portraits/${portraitId}.webp`];
+  if (src) {
+    const image = document.createElement("img");
+    image.className = "grid-portrait";
+    image.alt = "";
+    image.decoding = "async";
+    image.draggable = false;
+    image.dataset.portraitId = String(portraitId);
+    image.addEventListener("error", () => image.remove(), { once: true });
+    image.src = src;
+    emblem.append(image);
+  }
+  return emblem;
+}
+
+export function createGridToken(unit: PortraitUnit & { name: string; hp: number; maxHp: number }, alive: boolean) {
+  const token = document.createElement("span");
+  token.className = "grid-token";
+  const emblem = createGridPortrait(unit, alive);
   const name = document.createElement("strong");
   name.textContent = unit.name;
-  const bar = document.createElement("meter");
-  bar.min = 0;
-  bar.max = Math.max(1, unit.maxHp);
-  bar.value = unit.hp;
+  const maxHp = Math.max(1, unit.maxHp);
+  const hp = alive ? Math.max(0, Math.min(maxHp, unit.hp)) : 0;
+  const bar = document.createElement("span");
+  bar.className = "grid-health";
+  bar.setAttribute("role", "meter");
   bar.setAttribute("aria-label", `${unit.name}生命`);
+  bar.setAttribute("aria-valuemin", "0");
+  bar.setAttribute("aria-valuemax", String(maxHp));
+  bar.setAttribute("aria-valuenow", String(hp));
+  bar.setAttribute("aria-valuetext", `${hp} / ${maxHp}`);
+  const fill = document.createElement("span");
+  fill.className = "grid-health-fill";
+  fill.style.width = `${100 * hp / maxHp}%`;
+  bar.append(fill);
   token.append(emblem, name, bar);
   return token;
 }

@@ -40,6 +40,8 @@ local function buildNodeView(room, floor, chapterId)
         title = room.title or "",
         nextNodeIds = nextNodeIds,
         battlePoolId = payload.battlePoolId,
+        battleId = payload.battleId,
+        skeletonWatch = payload.skeletonWatch,
         eventId = payload.eventId,
         shopId = payload.shopId,
         campId = payload.campId,

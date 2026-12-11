@@ -1,5 +1,6 @@
 local BattleRuntime = require("runtime.browser_battle_runtime")
 local BattleFormation = require("modules.battle_formation")
+local SkeletonWatch = require("config.roguelike.skeleton_watch")
 local BattleGrid = require("modules.battle_grid")
 local SkillConfig = require("config.tables.skills")
 local BattleEnergy = require("modules.battle_energy")
@@ -460,14 +461,20 @@ local function buildBattleConfig(runState, battle, battleProfile)
         return nil, nil, "no_enemy_team"
     end
 
+    local battleGrid
+    if not runState.useCardBattle then
+        local watch = battle and battle.skeletonWatch
+        battleGrid = watch and SkeletonWatch.BuildGrid(watch.east, watch.south)
+            or { walls = { { x = 4, y = 3 }, { x = 4, y = 4 } } }
+        battleGrid.maxRounds = 36
+        battleGrid.entrySide = runState.interactiveDeployment and runState.roomEntrySide
+            or (watch and (watch.south and "south" or "north")) or nil
+    end
+
     return {
         teamLeft = teamLeft,
         teamRight = teamRight,
-        battleGrid = not runState.useCardBattle and {
-            walls = { { x = 4, y = 3 }, { x = 4, y = 4 } },
-            maxRounds = 36,
-            entrySide = runState.interactiveDeployment and runState.roomEntrySide or nil,
-        } or nil,
+        battleGrid = battleGrid,
         enemyReserve = buildReserveEnemies(battle, budgetAdjust),
         refreshTurns = tonumber(battle and battle.refreshTurns) or 0,
         refreshOnClear = battle and battle.refreshOnClear == true,

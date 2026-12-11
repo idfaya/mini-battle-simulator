@@ -225,8 +225,6 @@
 .expedition-room-stage[hidden] { display: none; }
 .expedition-room-stage .grid-board { overflow: hidden; }
 .expedition-room-stage .grid-tile { font-size: clamp(.53rem, 2vw, .78rem); }
-.expedition-room-stage .grid-token strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.expedition-room-stage .grid-token { max-width: 100%; }
 .expedition .grid-room-edge button.grid-room-door {
   appearance: none;
   padding: 0;
@@ -264,7 +262,6 @@
 .expedition-room-sidebar .expedition-atlas { min-height: 122px; }
 
 @media (max-width: 720px) {
-  .expedition-room-stage { --pawn-size: clamp(17px, 5.7vw, 29px); }
   .expedition-room-sidebar { gap: 8px; }
 }
 
@@ -306,15 +303,8 @@
   }
   .expedition-room-stage {
     --room-wall: 22px;
-    --pawn-size: clamp(16px, min(5.4vw, 3.5dvh), 28px);
     padding: 5px;
   }
-  .expedition-room-stage .grid-board {
-    height: clamp(112px, 33dvh, 277px);
-    grid-template-rows: repeat(6, minmax(0, 1fr));
-    box-sizing: border-box;
-  }
-  .expedition-room-stage .grid-tile { aspect-ratio: auto; min-height: 0; }
   .expedition-room-sidebar {
     position: relative;
     grid-template-rows: minmax(0, 1fr) auto;
@@ -387,7 +377,7 @@
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
   .expedition[data-screen="map"][data-room-surface="true"] {
-    --explore-wall: clamp(19px, 5.2vw, 25px);
+    --explore-wall: var(--mobile-room-wall);
     gap: 4px;
   }
   .expedition[data-screen="map"][data-room-surface="true"] .expedition-party-member { padding-block: 2px; }
@@ -403,23 +393,25 @@
   }
   .expedition[data-screen="map"][data-room-surface="true"] .expedition-room-stage {
     --room-wall: var(--explore-wall);
-    --pawn-size: clamp(17px, 6vw, 32px);
     min-height: 0;
     max-width: none;
     padding: 0;
     border: 0;
     border-radius: 0;
   }
-  .expedition[data-screen="map"][data-room-surface="true"] .expedition-room-stage :is(.grid-room, .grid-board) {
+  .expedition[data-screen="map"][data-room-surface="true"] .expedition-room-stage .grid-room {
     height: 100%;
     min-height: 0;
+  }
+  .expedition[data-screen="map"][data-room-surface="true"] .grid-arena { container-type: size; }
+  .expedition[data-screen="map"][data-room-surface="true"] .grid-board {
+    --room-cell: min(var(--room-cell-width), var(--room-cell-height));
   }
   .expedition[data-screen="map"][data-room-surface="true"] .expedition-room-stage .grid-room {
     box-sizing: border-box;
     border-radius: 0;
     box-shadow: none;
   }
-  .expedition[data-screen="map"][data-room-surface="true"] .expedition-room-stage .grid-board { padding: 2px; }
   .expedition[data-screen="map"][data-room-surface="true"] .expedition-room-sidebar {
     grid-template: auto / minmax(0, 1fr) auto;
     align-items: end;

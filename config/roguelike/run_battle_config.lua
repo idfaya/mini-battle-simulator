@@ -27,6 +27,16 @@ local RunBattleConfig = {}
 
 ---@type table<integer, RunBattleEntry>
 RunBattleConfig.BATTLES = {
+    [101005] = {
+        id = 101005,
+        chapterId = 101,
+        code = "skeleton_watch",
+        kind = "normal",
+        waveGroupIds = { 101005 },
+        expReward = 14,
+        winRule = "reserve_empty_and_board_clear",
+        loseRule = "all_hero_dead",
+    },
     [101001] = {
         id = 101001,
         chapterId = 101,

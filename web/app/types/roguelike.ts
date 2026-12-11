@@ -36,6 +36,8 @@ export type RunMapNodeState = {
   nodeType: RunNodeType;
   isHiddenFloor?: boolean;
   title: string;
+  doorHint?: string;
+  tacticalBrief?: string;
   visited: boolean;
   current: boolean;
   selectable: boolean;

@@ -269,11 +269,12 @@ local function serializeHero(hero)
 
     return {
         id = tostring(hero.instanceId),
+        configId = tonumber(hero.id),
         name = hero.name,
         team = hero.isLeft and "left" or "right",
         position = hero.wpType or 0,
         gridPosition = gridPosition,
-        gridMovement = gridPosition and BattleSkill.GetGridMovementBudget(hero) or nil,
+        gridMovement = gridPosition and (BattleGrid.IsHoldingPosition(hero) and 0 or BattleSkill.GetGridMovementBudget(hero)) or nil,
         gridBasicAttacks = gridPosition and BattleSkill.GetGridBasicAttackCount(hero) or nil,
         gridMartialArts = gridPosition and FeatModHelper.HasFlag(hero, 80003101, "firstHitGuaranteedCombo") or nil,
         gridSkills = gridSkills,

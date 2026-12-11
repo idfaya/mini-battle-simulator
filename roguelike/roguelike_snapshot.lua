@@ -270,6 +270,7 @@ local function serializeMap(runState)
     end
     local edges = {}
 
+    local currentNode = RoguelikeMap.GetNode(runState.currentNodeId, runState.dungeonState)
     local nodes = {}
     for _, node in ipairs(chapterMap.nodes or {}) do
         -- revealed 仅基于"已踏足"——当前房 + 已访问。可选邻居只是 selectable，
@@ -277,6 +278,16 @@ local function serializeMap(runState)
         local visible = visited[node.id] == true or runState.currentNodeId == node.id
         local titleVisible = visible
         local isHiddenFloor = (tonumber(node.floor) or 0) == DungeonGenerator.HIDDEN_FLOOR_DEPTH
+        local doorHint, tacticalBrief
+        if node.skeletonWatch and not runState.useCardBattle then
+            if not visible and available[node.id] and currentNode then
+                doorHint = currentNode.gridX == node.gridX and "门后有骨甲碰撞声" or "门后能听见弓弦声"
+            elseif runState.phase == "battle" and node.id == runState.currentNodeId then
+                local entrySide = runState.roomEntrySide
+                tacticalBrief = (entrySide == "east" or entrySide == "west")
+                    and "侧门 · 绕墙先打弓手" or "正门 · 让前排顶住窄口"
+            end
+        end
         nodes[#nodes + 1] = {
             id = node.id,
             floor = node.floor,
@@ -288,6 +299,8 @@ local function serializeMap(runState)
             nodeType = node.nodeType,
             isHiddenFloor = isHiddenFloor,
             title = titleVisible and node.title or "",
+            doorHint = doorHint,
+            tacticalBrief = tacticalBrief,
             visited = visited[node.id] == true,
             current = runState.currentNodeId == node.id,
             selectable = available[node.id] == true,

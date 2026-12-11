@@ -12,6 +12,7 @@ export type GridPoint = { x: number; y: number };
 
 export type UnitState = {
   id: string;
+  configId?: number;
   name: string;
   team: TeamSide;
   position: number;

@@ -178,5 +178,5 @@ export function renderExpeditionRoom(
 }
 
 export function doorDestination(node: RunMapNodeState) {
-  return node.revealed ? roomTitle(node) : "门后未知";
+  return node.revealed ? roomTitle(node) : node.doorHint ?? "门后未知";
 }

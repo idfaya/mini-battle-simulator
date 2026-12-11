@@ -398,6 +398,7 @@ async function bootstrapRunMode(
     container.scrollTop = 0;
     encounter = mountGridBattle(encounterHost, {
       title: node?.title ?? "地牢遭遇",
+      tacticalBrief: node?.tacticalBrief,
       doors: [...roomConnections(node, snapshot.map?.nodes ?? []).keys()],
       entrySide,
       useMapOrientation: true,

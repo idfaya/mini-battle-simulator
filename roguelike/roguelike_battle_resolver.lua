@@ -102,7 +102,9 @@ function RoguelikeBattleResolver.ResolveNodeBattle(runState, node)
         if not battle or not battleProfile then
             return nil, nil, "battle_not_found"
         end
-        return cloneTable(battle), cloneTable(battleProfile)
+        battle = cloneTable(battle)
+        battle.skeletonWatch = node.skeletonWatch
+        return battle, cloneTable(battleProfile)
     end
 
     local pool = RunBattlePool.GetPool(tonumber(node.battlePoolId))

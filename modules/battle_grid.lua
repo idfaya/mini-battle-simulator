@@ -5,6 +5,7 @@ local directions = { { 1, 0 }, { 0, -1 }, { 0, 1 }, { -1, 0 } }
 local positions, walls, wallList, units, occupied
 local formation, entrySide
 local movingUnit, movementRemaining
+local heldPositions
 
 local function cell(x, y)
     return (y - 1) * width + x
@@ -75,6 +76,7 @@ end
 function BattleGrid.Init(layout, battleFormation)
     positions, walls, wallList, units, occupied, formation = nil, nil, nil, nil, nil, nil
     movingUnit, movementRemaining = nil, nil
+    heldPositions = {}
     if not layout then
         return
     end
@@ -92,6 +94,7 @@ function BattleGrid.Init(layout, battleFormation)
     end
     for index, unit in ipairs(right) do
         positions[unit.instanceId] = layout.right and layout.right[index] or formationPoint(unit, index)
+        if layout.holdRight and layout.holdRight[index] then heldPositions[unit.instanceId] = true end
     end
 end
 
@@ -132,6 +135,10 @@ end
 
 function BattleGrid.Position(unit)
     return positions and unit and positions[unit.instanceId]
+end
+
+function BattleGrid.IsHoldingPosition(unit)
+    return heldPositions and heldPositions[unit.instanceId] == true
 end
 
 function BattleGrid.Distance(first, second)
@@ -283,6 +290,7 @@ function BattleGrid.EndTurn(unit)
 end
 
 local function availableMovement(unit, limit)
+    if BattleGrid.IsHoldingPosition(unit) then return 0 end
     return movingUnit and movingUnit == unit and math.min(limit, movementRemaining) or limit
 end
 

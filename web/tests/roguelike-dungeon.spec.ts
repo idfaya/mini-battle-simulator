@@ -20,6 +20,10 @@ test("portrait expedition preserves map fog and resolves events in the room", as
   await expect(room.locator("[data-cell]")).toHaveCount(48);
   await expect(room.locator(".grid-room-edge")).toHaveCount(4);
   await expect(room.locator(".grid-token")).toHaveCount(4);
+  const portraits = room.locator("img.grid-portrait");
+  await expect(portraits).toHaveCount(4);
+  await expect.poll(() => portraits.evaluateAll((images) =>
+    images.filter((image) => (image as HTMLImageElement).naturalWidth > 0).length)).toBe(4);
   const frame = (await room.boundingBox())!;
   expect(frame.width).toBe(page.viewportSize()!.width);
   expect(frame.height).toBeGreaterThan(page.viewportSize()!.height * .6);
