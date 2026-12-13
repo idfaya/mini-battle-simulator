@@ -1,17 +1,19 @@
 import { GridBattleAudio } from "./gridBattleAudio";
-import { canDeploy as isDeploymentCell } from "../game/grid";
+import { canDeploy as isDeploymentCell, flankDeployment } from "../game/grid";
 import { GridBattleEffects } from "./gridBattleEffects";
 import { AutoBattle, createHero } from "../game/combat";
-import type { Encounter } from "../game/encounter";
+import { resolveEncounter, type Encounter } from "../game/encounter";
+import { generateChapter, sideToward } from "../game/dungeon";
+import { catalog } from "../game/content";
 import type { BattleEvent, BattleSnapshot, GridPoint, UnitState } from "../types/battle";
 import { animatePassage, battleRoomView, coordinate, createGridPortrait, createGridRoom, createGridToken, gridPoints, roomSides, sameCell, type RoomSide } from "./gridRoom";
-import type { RunBattleSettlement } from "../types/roguelike";
+import type { RoomTheme, RunBattleSettlement } from "../types/roguelike";
 import { formatBattleRewards } from "./expeditionMap";
 import "./gridBattle.css";
 import "./gameOutcome.css";
 
 const resultNames = { left: "我方获胜", right: "敌方获胜", draw: "平局" };
-const skillKinds: Record<number, string> = { 1: "基础", 2: "主动", 3: "限次", 4: "被动" };
+const skillKinds: Record<number, string> = { 1: "基础", 2: "主动", 3: "限次", 4: "被动", 5: "反应", 6: "附赠动作" };
 type Totals = { dealt: number; healed: number; received: number };
 
 function listItem(text: string) {
@@ -37,7 +39,7 @@ function eventText(event: BattleEvent) {
   const { type, payload } = event;
   if (type === "CombatLog" && typeof payload.text === "string") return payload.text;
   if (type === "GridUnitMoved") {
-    return `${payload.heroName}移动 ${coordinate(payload.from as GridPoint)} → ${coordinate(payload.to as GridPoint)}`;
+    return `${payload.heroName}${payload.teleport ? "传送" : "移动"} ${coordinate(payload.from as GridPoint)} → ${coordinate(payload.to as GridPoint)}`;
   }
   if (type === "SkillCastStarted") {
     const targets = payload.targets as { name: string }[] | undefined;
@@ -70,6 +72,7 @@ type GridSession = {
   walls: GridPoint[];
   tacticalBrief?: string;
   tacticalTargetId?: number;
+  roomTheme?: RoomTheme;
   stepMs?: number;
   doors: RoomSide[];
   entrySide?: RoomSide;
@@ -82,7 +85,7 @@ type GridSession = {
   onContinue?: () => void;
 };
 
-export async function bootstrapGridBattle(container: HTMLElement, legacy = false) {
+export async function bootstrapGridBattle(container: HTMLElement, legacy = false, roomKey: string | null = null) {
   if (import.meta.env.DEV && legacy) {
     const { loadLegacyBattleHost } = await import("../lua/loadLegacyBattleHost");
     const host = await loadLegacyBattleHost();
@@ -95,28 +98,61 @@ export async function bootstrapGridBattle(container: HTMLElement, legacy = false
       tick: () => host.gridBattleTick(),
     });
   }
+  const chapter = roomKey === "furnace" ? 102 : roomKey === "rift" ? 103 : undefined;
+  const spellbook = roomKey === "spellbook";
+  const classSpells = roomKey === "class-spells";
+  const sampleSeed = 5;
+  const sample = chapter ? generateChapter(catalog, sampleSeed, chapter, true)
+    .flatMap((floor) => Object.values(floor.rooms).map((room) => ({ rooms: floor.rooms, room })))
+    .find(({ room }) => room.payload.branchEncounter?.theme === roomKey) : undefined;
+  const branch = sample?.room.payload.branchEncounter;
   const walls = [{ x: 4, y: 3 }, { x: 4, y: 4 }];
   const presets = {
     rally: [{ x: 2, y: 2 }, { x: 2, y: 1 }, { x: 1, y: 1 }, { x: 1, y: 2 }],
     flank: [{ x: 2, y: 2 }, { x: 2, y: 5 }, { x: 1, y: 6 }, { x: 1, y: 2 }],
   };
-  const party = [
-    createHero(1, 900005, 2, [80002006]), createHero(2, 900006, 2, [80001013]),
-    createHero(3, 900008, 2, [80005013]), createHero(4, 900007, 2, [80006012, 80006015]),
+  if (classSpells) {
+    presets.rally = [{ x: 2, y: 2 }, { x: 1, y: 1 }, { x: 2, y: 3 }, { x: 2, y: 4 }, { x: 1, y: 4 }, { x: 1, y: 3 }];
+    presets.flank = flankDeployment(presets.rally, "west");
+  }
+  const level = chapter === 103 ? 4 : chapter === 102 ? 3 : 2;
+  const party = classSpells ? [
+    createHero(1, 900003, 5, [82000009]), createHero(2, 900002, 5, [82000008]),
+    createHero(3, 900007, 5, [82000007]), createHero(4, 900009, 5, [82000005]),
+    createHero(5, 900008, 5, [82000006]), createHero(6, 900004, 5, [82000010]),
+  ] : spellbook ? [
+    createHero(1, 900002, 3, [82000003]), createHero(2, 900003, 3),
+    createHero(3, 900007, 2, [82000004]), createHero(4, 900005, 2, [80002006]),
+  ] : [
+    createHero(1, 900005, level, [80002006]), createHero(2, 900006, level, [80001013]),
+    createHero(3, 900008, level, [80005013]), createHero(4, 900007, level, [80006012, 80006015]),
   ];
-  const encounter: Encounter = {
-    waves: [[910003, 910004, 910008]],
-    layout: { entrySide: "west", walls, right: [{ x: 6, y: 2 }, { x: 6, y: 5 }, { x: 8, y: 2 }] },
+  const encounter: Encounter = sample && branch && chapter ? resolveEncounter(sample.room, branch.facing, sampleSeed, chapter) : {
+    waves: [classSpells ? [910014, 910003, 910016, 910013, 910019] : spellbook ? [910014, 910016, 910008] : [910003, 910004, 910008]],
+    layout: { entrySide: "west", walls, right: classSpells
+      ? [{ x: 3, y: 2 }, { x: 3, y: 4 }, { x: 6, y: 1 }, { x: 6, y: 2 }, { x: 8, y: 4 }] : spellbook
+      ? [{ x: 5, y: 2 }, { x: 6, y: 2 }, { x: 6, y: 3 }]
+      : [{ x: 6, y: 2 }, { x: 6, y: 5 }, { x: 8, y: 2 }] },
     profile: { id: 101001, chapterId: 101, level: 2, initialEnergy: 0, gold: { min: 0, max: 0 },
       budget: { difficulty: "easy", pressureFactor: 0 } },
   };
-  const setup = (deployment: GridPoint[]) =>
-    new AutoBattle(encounter, party, 101001, () => ({ stats: {}, resistances: new Set<string>() }), deployment);
+  const setup = (deployment?: GridPoint[]) =>
+    new AutoBattle(encounter, party, classSpells ? 101003 : spellbook ? 101091 : 101001,
+      () => ({ stats: {}, resistances: new Set<string>() }), deployment);
+  if (branch) {
+    presets.rally = setup().snapshot().leftTeam.map((unit) => unit.gridPosition!);
+    presets.flank = flankDeployment(presets.rally, branch.facing);
+  }
   let battle = setup(presets.rally);
   return mountGridBattle(container, {
-    title: "断墙伏击",
-    doors: ["west", "east"],
-    walls, presets, stepMs: 270,
+    title: classSpells ? "职业法术演练" : spellbook ? "法术演练" : branch?.title ?? "断墙伏击",
+    doors: sample ? sample.room.neighbors.map((id) => sideToward(sample.room, sample.rooms[id])) : ["west", "east"],
+    entrySide: classSpells || spellbook ? "west" : branch?.facing,
+    roomTheme: branch?.theme,
+    tacticalBrief: classSpells ? "光环稳住前排，火球术打击扎堆的敌人"
+      : spellbook ? "用蛛网堵住前排，飞弹打断敌方专注" : branch?.brief,
+    tacticalTargetId: branch?.target,
+    walls: [...(encounter.layout.walls ?? [])], presets, stepMs: 270,
     initial: battle.snapshot(),
     start: (deployment) => {
       battle = setup(deployment);
@@ -217,6 +253,8 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
   const audio = new GridBattleAudio();
   const totals = new Map<string, Totals>();
   const forecast = new Map<string, "left" | "right" | "both">();
+  const forecastWebs = new Set<string>();
+  const forecastBlast = new Set<string>();
   let inspectedId = snapshot.leftTeam[0]?.id;
   let inspectionSignature = "";
   let recordedRound = 0;
@@ -224,6 +262,7 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
 
   const status = root.querySelector<HTMLElement>("[data-status]")!;
   const { room, arena, board } = createGridRoom("战斗房间", session.doors, entrySide, view);
+  if (session.roomTheme) room.dataset.theme = session.roomTheme;
   const effectsLayer = document.createElement("div");
   effectsLayer.className = "grid-effects";
   effectsLayer.setAttribute("aria-hidden", "true");
@@ -442,6 +481,12 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
       tile.dataset.unit = unit?.name ?? "";
       tile.dataset.unitId = unit?.id ?? "";
       tile.dataset.forecast = setup ? forecast.get(coordinate(point)) ?? "" : "";
+      const webbed = setup ? forecastWebs.has(coordinate(point)) : snapshot.gridWebs?.some((cell) => sameCell(cell, point));
+      const guarded = !setup && snapshot.gridGuardians?.some((cell) => sameCell(cell, point));
+      const blast = setup && forecastBlast.has(coordinate(point));
+      tile.toggleAttribute("data-web", Boolean(webbed));
+      tile.toggleAttribute("data-guardians", Boolean(guarded));
+      tile.toggleAttribute("data-blast", blast);
       tile.dataset.team = unit?.team ?? "";
       tile.dataset.alive = String(unit?.isAlive ?? false);
       const tacticalTarget = setup && unit?.team === "right" && unit.configId === session.tacticalTargetId
@@ -456,7 +501,8 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
       else if (latestMove?.trail.some((entry) => sameCell(entry, point))) action = "trail";
       tile.dataset.action = action;
       const terrain = tile.dataset.wall === "true" ? "石墙，阻挡通行" : "";
-      tile.setAttribute("aria-label", [coordinate(point), terrain, unit?.name, tacticalTarget && "优先目标"].filter(Boolean).join(" "));
+      tile.setAttribute("aria-label", [coordinate(point), terrain, webbed && "蛛网区域", guarded && "灵体卫士范围",
+        blast && "火球术范围", unit?.name, tacticalTarget && "优先目标"].filter(Boolean).join(" "));
       const signature = unit && `${unit.id}:${unit.hp}:${unit.isAlive}:${unitStatuses(unit).join(",")}`;
       if (tile.dataset.contents !== (signature ?? "")) {
         tile.dataset.contents = signature ?? "";
@@ -476,7 +522,7 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
 
   function renderInspection(unit: UnitState, point: GridPoint | undefined) {
     const signature = JSON.stringify([unit.id, unit.hp, unit.tempHp, unit.ac, unit.hit, unit.initiative,
-      unitStatuses(unit), unit.gridSkills, unit.gridMovement, unit.gridBasicAttacks, unit.gridMartialArts, unit.ultimateCharges, point]);
+      unitStatuses(unit), unit.gridSkills, unit.gridResistances, unit.gridMovement, unit.gridBasicAttacks, unit.gridMartialArts, unit.ultimateCharges, point]);
     if (signature === inspectionSignature) return;
     inspectionSignature = signature;
     const title = document.createElement("strong");
@@ -484,14 +530,20 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
     const attributes = document.createElement("p");
     attributes.textContent = `生命 ${unit.hp}/${unit.maxHp}${unit.tempHp ? ` +${unit.tempHp} 临时` : ""} · 护甲 ${unit.ac} · 先攻 ${unit.initiative}`;
     const statuses = document.createElement("p");
-    statuses.textContent = unitStatuses(unit).join("、");
+    statuses.textContent = [...unitStatuses(unit), ...(unit.gridResistances ?? []).map((kind) => `${kind}抗性`)].join("、");
     const skills = document.createElement("ul");
     for (const skill of Array.isArray(unit.gridSkills) ? unit.gridSkills : []) {
       const info = [skill.name, skillKinds[skill.kind] ?? "技能"];
       if (skill.range) info.push(`射程 ${skill.range} 格`);
       if (skill.approach) info.push(`接近 ${skill.approach} 格`);
       if (skill.cooldown > 0) info.push(`冷却 ${skill.cooldown} 轮`);
-      skills.append(listItem(info.join(" · ")));
+      const item = listItem(info.join(" · "));
+      if (skill.description) {
+        const description = document.createElement("small");
+        description.textContent = skill.description;
+        item.append(document.createElement("br"), description);
+      }
+      skills.append(item);
     }
     const identity = document.createElement("div");
     identity.className = "grid-inspect-identity";
@@ -513,7 +565,9 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
 
   function clearForecast() {
     forecast.clear();
-    if (phase === "setup" && !opening.hidden) banner.textContent = "选择阵型，准备开战";
+    forecastWebs.clear();
+    forecastBlast.clear();
+    if (phase === "setup" && !opening.hidden) banner.textContent = session.tacticalBrief ?? "选择阵型，准备开战";
     opening.hidden = true;
     opening.open = false;
     openingList.replaceChildren();
@@ -620,6 +674,10 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
         const cell = coordinate(event.payload.to as GridPoint);
         if (side) forecast.set(cell, forecast.has(cell) && forecast.get(cell) !== side ? "both" : side);
       }
+      if (Array.isArray(event.payload.cells)) {
+        const zone = event.type === "SpellZoneCreated" ? forecastWebs : event.type === "SpellAreaHit" ? forecastBlast : undefined;
+        for (const point of event.payload.cells as GridPoint[]) zone?.add(coordinate(point));
+      }
       const text = eventText(event);
       if (text) openingList.append(listItem(text));
     }
@@ -627,7 +685,9 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
     opening.hidden = false;
     opening.open = true;
     showDetails(true);
-    banner.textContent = "圈标为首轮移动终点";
+    banner.textContent = [
+      forecastBlast.size && "焰纹标示火球术范围", forecastWebs.size && "织纹标示蛛网范围", "圆圈标示移动终点",
+    ].filter(Boolean).join("，");
     render();
   });
 

@@ -16,7 +16,25 @@ export function encounterXp(ids: number[], party: number) {
   return Math.floor(ids.reduce((sum, id) => sum + (enemies[id]?.XP ?? 0), 0) * multiplier);
 }
 
-function roomLayout(room: DungeonRoom, side: RoomSide): GridLayout {
+export function roomLayout(room: DungeonRoom, side: RoomSide): GridLayout {
+  const branch = room.payload.branchEncounter;
+  if (branch) {
+    const facing = branch.facing;
+    const vertical = facing === "north" || facing === "south";
+    const point = (x: number, y: number) => ({ x: facing === "east" ? 9 - x : x, y: facing === "north" ? 7 - y : y });
+    if (branch.battleId === 102005) {
+      return vertical
+        ? { entrySide: side, walls: [point(3, 3), point(3, 4), point(6, 3), point(6, 4)],
+          right: [point(4, 4), point(4, 3)], holdRight: new Set([0]) }
+        : { entrySide: side, walls: [point(4, 4), point(5, 4), point(6, 4)],
+          right: [point(5, 3), point(6, 3)], holdRight: new Set([0]) };
+    }
+    return vertical
+      ? { entrySide: side, walls: [point(4, 3), point(6, 4)],
+        right: [point(5, 4), point(5, 3)], holdRight: new Set([1]) }
+      : { entrySide: side, walls: [point(4, 3), point(5, 4)],
+        right: [point(4, 4), point(6, 3)], holdRight: new Set([1]) };
+  }
   const watch = room.payload.skeletonWatch;
   if (watch) {
     const point = (x: number, y: number) => ({ x: watch.east ? x : 9 - x, y: watch.south ? y : 7 - y });

@@ -4,6 +4,55 @@ import { expectOneScreen } from "./helpers/portrait-viewport";
 const battleStatus = (page: Page) => page.getByRole("status");
 const cell = (page: Page, name: string) => page.locator(`[data-cell="${name}"]`);
 
+test("six class spells fit a portrait battle and resolve from the opening forecast", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 680 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto("/?mode=auto-battle&encounter=class-spells");
+    const room = page.getByRole("group", { name: "战斗房间" });
+    const start = page.getByRole("button", { name: "开始自动战斗" });
+    await expect(page.getByRole("heading", { name: "职业法术演练" })).toBeVisible();
+    await expectOneScreen(page, room, start);
+    await page.getByRole("button", { name: "预演首轮" }).tap();
+    await expect(room.locator("[data-blast]").first()).toHaveAccessibleName(/火球术范围/);
+    await expect(room.locator('[data-wall="true"][data-blast]')).toHaveCount(0);
+    await expect(page.locator("[data-opening]")).toContainText("迷踪步");
+    await page.getByRole("button", { name: "详情", exact: true }).tap();
+    await start.tap();
+    await expect(room.locator("[data-guardians]").first()).toBeVisible();
+    await page.getByRole("button", { name: "跳到结算" }).tap();
+    const result = page.getByRole("dialog", { name: "战斗结算" });
+    await expect(result.getByRole("status")).toHaveText(/我方获胜/);
+    for (const spell of ["虔诚护盾", "纠缠打击", "灵体卫士", "火球术", "迷踪步", "妖术"]) await expect(result).toContainText(spell);
+  } finally {
+    await page.close();
+  }
+});
+
+test("the portrait spell practice forecasts Web and records the new spells", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 680 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto("/?mode=auto-battle&encounter=spellbook");
+    const room = page.getByRole("group", { name: "战斗房间" });
+    const start = page.getByRole("button", { name: "开始自动战斗" });
+    await expect(page.getByRole("heading", { name: "法术演练" })).toBeVisible();
+    await expectOneScreen(page, room, start);
+    await page.getByRole("button", { name: "预演首轮" }).tap();
+    await expect(room.locator("[data-web]").first()).toHaveAccessibleName(/蛛网区域/);
+    await expect(room.locator('[data-wall="true"][data-web]')).toHaveCount(0);
+    await expect(page.locator("[data-opening]")).toContainText("魔法飞弹");
+    await page.getByRole("button", { name: "详情", exact: true }).tap();
+    await start.tap();
+    await expect(room.locator("[data-web]").first()).toBeVisible();
+    await page.getByRole("button", { name: "跳到结算" }).tap();
+    const result = page.getByRole("dialog", { name: "战斗结算" });
+    await expect(result.getByRole("status")).toHaveText(/我方获胜/);
+    for (const spell of ["魔法飞弹", "蛛网术", "命令术", "护盾术"]) await expect(result).toContainText(spell);
+    await expect(result).toContainText("命令术 · 伏地");
+  } finally {
+    await page.close();
+  }
+});
+
 async function playToResult(page: Page) {
   await page.getByRole("button", { name: "开始自动战斗" }).click();
   await page.getByLabel("播放速度").selectOption("4");

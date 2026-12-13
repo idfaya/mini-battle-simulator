@@ -5,6 +5,14 @@ import { SeededRandom } from "./rng";
 type RoomType = Exclude<RunNodeType, "recruit">;
 type Cell = { gridX: number; gridY: number };
 type Door = { a: number; b: number };
+const branchEncounters = {
+  102: { battleId: 102005, theme: "furnace", title: "熔炉回廊", hint: "门后有撞铁声和灼热气流",
+    brief: "分走两条炉道，绕过魔像先打喷灰蜥", target: 910018 },
+  103: { battleId: 103005, theme: "rift", title: "裂隙观测室", hint: "门后传来跳跃的电弧声",
+    brief: "分散推进，用石障切断构装的雷链", target: 910019 },
+} as const;
+type BranchEncounter = typeof branchEncounters[keyof typeof branchEncounters];
+
 type RoomPayload = {
   battlePoolId?: number;
   eventId?: number;
@@ -13,6 +21,7 @@ type RoomPayload = {
   battleId?: number;
   skeletonWatch?: { east: boolean; south: boolean };
   altarEntrySide?: RoomSide;
+  branchEncounter?: BranchEncounter & { facing: RoomSide };
 };
 
 export type DungeonRoom = Cell & {
@@ -75,6 +84,8 @@ const limitKey: Partial<Record<RoomType, keyof FloorTemplate["constraints"]>> = 
   camp: "maxCamp", shop: "maxShop", battle_elite: "maxElite", event: "maxEvent",
 };
 const key = (x: number, y: number) => `${x},${y}`;
+export const sideToward = (from: Cell, to: Cell): RoomSide => to.gridX > from.gridX ? "east"
+  : to.gridX < from.gridX ? "west" : to.gridY > from.gridY ? "south" : "north";
 
 function maze(rng: SeededRandom, width: number, height: number, count: number, extraRatio: number) {
   const cells: Cell[] = [];
@@ -160,6 +171,29 @@ function addNamedEncounter(floor: DungeonFloor) {
       room.payload.altarEntrySide = approach.gridX > room.gridX ? "east" : approach.gridX < room.gridX ? "west"
         : approach.gridY > room.gridY ? "south" : "north";
       room.title = "暗影祭坛";
+      return;
+    }
+  }
+}
+
+function addBranchEncounter(floors: DungeonFloor[], chapterId: number) {
+  const encounter = branchEncounters[chapterId as keyof typeof branchEncounters];
+  if (!encounter) return;
+  for (const { rooms, startRoomId, downStairRoomId } of floors.slice(1, 3)) {
+    if (downStairRoomId === undefined) continue;
+    const connections = (id: number) => rooms[id].neighbors;
+    const distance = distances(startRoomId, connections);
+    const candidates = Object.values(rooms).filter((room) => room.roomType === "battle_normal")
+      .sort((a, b) => a.neighbors.length - b.neighbors.length || distance.get(b.id)! - distance.get(a.id)! || a.id - b.id);
+    for (const room of candidates) {
+      const bypass = distances(startRoomId, connections, room.id);
+      if (!bypass.has(downStairRoomId)) continue;
+      const [approach] = room.neighbors.filter((id) => bypass.has(id))
+        .sort((a, b) => bypass.get(a)! - bypass.get(b)!).map((id) => rooms[id]);
+      const facing = sideToward(room, approach);
+      room.title = encounter.title;
+      room.payload.battleId = encounter.battleId;
+      room.payload.branchEncounter = { ...encounter, facing };
       return;
     }
   }
@@ -260,7 +294,7 @@ export function generateChapter(catalog: DungeonCatalog, seed: number, chapterId
   const allowed = eventIds(catalog, chapterId);
   const used = new Set<number>();
   let shops = 0;
-  return templates.map((template, index) => {
+  const floors = templates.map((template, index) => {
     const result = generateFloor(seed, index + 1, chapterId, template, allowed, used, shops,
       index !== 0, index + 1 < templates.length && !template.isBoss, wrapProduct);
     for (const { payload, roomType } of Object.values(result.rooms)) {
@@ -269,6 +303,8 @@ export function generateChapter(catalog: DungeonCatalog, seed: number, chapterId
     }
     return result;
   });
+  addBranchEncounter(floors, chapterId);
+  return floors;
 }
 
 export function generateHiddenFloor(catalog: DungeonCatalog, seed: number, chapterId: number, wrapProduct = false) {

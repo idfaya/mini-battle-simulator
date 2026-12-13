@@ -113,7 +113,7 @@ function createRoomProp({ kind, title, glyph, theme, state, open }: RoomProp) {
 export function renderExpeditionRoom(
   host: HTMLElement,
   snapshot: RunSnapshot,
-  walls: GridPoint[],
+  walls: readonly GridPoint[],
   arrival: RoomSide | undefined,
   animateArrival: boolean,
   selectedDoor: number | null,
@@ -131,6 +131,7 @@ export function renderExpeditionRoom(
   const connections = roomConnections(node, snapshot.map?.nodes ?? []);
   const { room, board } = createGridRoom("探索房间", [...connections.keys()], arrival);
   room.dataset.roomId = String(node.id);
+  if (node.roomTheme) room.dataset.theme = node.roomTheme;
 
   for (const [side, destination] of connections) {
     const opening = room.querySelector<HTMLElement>(`[data-room-edge="${side}"] .grid-room-door`)!;

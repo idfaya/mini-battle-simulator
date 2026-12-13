@@ -532,6 +532,23 @@
       "level": 10,
       "speed": 1.0
     },
+    "102005": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.2
+      },
+      "chapterId": 102,
+      "difficulty": 3,
+      "gold": {
+        "max": 68,
+        "min": 58
+      },
+      "id": 102005,
+      "initialEnergy": 100,
+      "kind": "normal",
+      "level": 8,
+      "speed": 1.0
+    },
     "102101": {
       "budget": {
         "difficulty": "easy",
@@ -660,6 +677,23 @@
       "initialEnergy": 90,
       "kind": "normal",
       "level": 15,
+      "speed": 1.0
+    },
+    "103005": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.3
+      },
+      "chapterId": 103,
+      "difficulty": 5,
+      "gold": {
+        "max": 90,
+        "min": 78
+      },
+      "id": 103005,
+      "initialEnergy": 90,
+      "kind": "normal",
+      "level": 13,
       "speed": 1.0
     },
     "103101": {
@@ -1397,6 +1431,16 @@
         201201
       ],
       "winRule": "reserve_empty_and_board_clear"
+    },
+    "102005": {
+      "waveGroupIds": [
+        102005
+      ]
+    },
+    "103005": {
+      "waveGroupIds": [
+        103005
+      ]
     }
   },
   "blessings": {
@@ -4032,11 +4076,19 @@
     },
     {
       "classId": 8,
-      "description": "获得寒霜射线，对单体敌人造成冰霜法术伤害。",
+      "description": "获得寒霜射线，对单体敌人造成冰霜法术伤害。 习得魔法飞弹和护盾术，各每战可用一次。",
       "effects": [
         {
           "skill": 80008001,
           "type": "grant_skill"
+        },
+        {
+          "type": "grant_skill",
+          "skill": 82000001
+        },
+        {
+          "type": "grant_skill",
+          "skill": 82000002
         }
       ],
       "id": 2180101,
@@ -4933,6 +4985,134 @@
       "requireAllPrerequisites": false,
       "tags": [],
       "treeSlot": "B"
+    },
+    {
+      "id": 2406001,
+      "classId": 6,
+      "level": 2,
+      "name": "神言研习",
+      "description": "习得命令术。每战一次，令感知豁免失败的非亡灵敌人跳过下次行动。",
+      "tier": "medium",
+      "treeSlot": "B",
+      "isSubclassCore": false,
+      "effects": [
+        {
+          "type": "grant_skill",
+          "skill": 82000004
+        }
+      ]
+    },
+    {
+      "id": 2407001,
+      "classId": 7,
+      "level": 3,
+      "name": "蛛网塑形",
+      "description": "习得蛛网术。每战一次，专注铺网封锁敌军移动。",
+      "tier": "medium",
+      "treeSlot": "T1",
+      "isSubclassCore": false,
+      "effects": [
+        {
+          "type": "grant_skill",
+          "skill": 82000003
+        }
+      ]
+    },
+    {
+      "id": 2404001,
+      "classId": 4,
+      "level": 2,
+      "name": "信仰守护",
+      "description": "习得虔诚护盾，优先保护被近战敌人贴住的队友。",
+      "tier": "medium",
+      "treeSlot": "B",
+      "isSubclassCore": false,
+      "effects": [
+        {
+          "type": "grant_skill",
+          "skill": 82000005
+        }
+      ]
+    },
+    {
+      "id": 2405001,
+      "classId": 5,
+      "level": 2,
+      "name": "藤缚箭术",
+      "description": "习得纠缠打击，射箭命中后可用藤蔓限制近战敌人移动。",
+      "tier": "medium",
+      "treeSlot": "B",
+      "isSubclassCore": false,
+      "effects": [
+        {
+          "type": "grant_skill",
+          "skill": 82000006
+        }
+      ]
+    },
+    {
+      "id": 2406002,
+      "classId": 6,
+      "level": 5,
+      "name": "灵体护卫",
+      "description": "习得灵体卫士，以专注维持贴身的光耀伤害光环。",
+      "tier": "medium",
+      "treeSlot": "T2",
+      "isSubclassCore": false,
+      "effects": [
+        {
+          "type": "grant_skill",
+          "skill": 82000007
+        }
+      ]
+    },
+    {
+      "id": 2407002,
+      "classId": 7,
+      "level": 5,
+      "name": "爆焰塑形",
+      "description": "习得火球术，选择避开队友的落点攻击敌群。",
+      "tier": "medium",
+      "treeSlot": "T2",
+      "isSubclassCore": false,
+      "effects": [
+        {
+          "type": "grant_skill",
+          "skill": 82000008
+        }
+      ]
+    },
+    {
+      "id": 2408002,
+      "classId": 8,
+      "level": 3,
+      "name": "位移研习",
+      "description": "习得迷踪步，被近战敌人贴住时传送脱离，保留主行动。",
+      "tier": "medium",
+      "treeSlot": "T1",
+      "isSubclassCore": false,
+      "effects": [
+        {
+          "type": "grant_skill",
+          "skill": 82000009
+        }
+      ]
+    },
+    {
+      "id": 2409001,
+      "classId": 9,
+      "level": 2,
+      "name": "妖术契约",
+      "description": "习得妖术，专注维持攻击附伤，目标倒下后可转移。",
+      "tier": "medium",
+      "treeSlot": "B",
+      "isSubclassCore": false,
+      "effects": [
+        {
+          "type": "grant_skill",
+          "skill": 82000010
+        }
+      ]
     }
   ],
   "formations": {
@@ -5374,6 +5554,28 @@
       "guards": [],
       "id": 201201,
       "name": "冰封关隘第2波"
+    },
+    "102005": {
+      "back": [
+        910018
+      ],
+      "code": "furnace_gallery",
+      "front": [
+        910017
+      ],
+      "id": 102005,
+      "name": "熔炉回廊"
+    },
+    "103005": {
+      "back": [
+        910019
+      ],
+      "code": "rift_observatory",
+      "front": [
+        910014
+      ],
+      "id": 103005,
+      "name": "裂隙观测室"
     }
   },
   "pickPools": {

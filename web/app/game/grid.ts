@@ -8,6 +8,8 @@ const opposite: Record<RoomSide, RoomSide> = { north: "south", south: "north", w
 const vertical = (side: RoomSide) => side === "north" || side === "south";
 const cell = ({ x, y }: GridPoint) => (y - 1) * GRID_WIDTH + x;
 const distance = (a: GridPoint, b: GridPoint) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+const boardCells = Array.from({ length: GRID_WIDTH * GRID_HEIGHT }, (_, index) =>
+  ({ x: index % GRID_WIDTH + 1, y: Math.floor(index / GRID_WIDTH) + 1 }));
 
 function inside(point: GridPoint) {
   return Number.isInteger(point.x) && Number.isInteger(point.y)
@@ -177,6 +179,42 @@ export class BattleGrid<T extends GridUnit> {
     const from = this.positions.get(unit.id);
     const to = this.positions.get(target.id);
     return from && to ? this.traceSight(from, to, this.occupancy(), unit.id) : undefined;
+  }
+
+  coverFrom(origin: GridPoint, target: T) {
+    const to = this.positions.get(target.id);
+    return to ? this.traceSight(origin, to, this.occupancy(), 0) : undefined;
+  }
+
+  areaFrom(origin: GridPoint, range: number) {
+    return boardCells.filter((point) => distance(origin, point) <= range && !this.walls.has(cell(point))
+      && this.hasSight(origin, point, undefined, 0));
+  }
+
+  visibleCells(unit: T, range: number) {
+    const origin = this.positions.get(unit.id);
+    return origin ? this.areaFrom(origin, range) : [];
+  }
+
+  teleportAway(unit: T, range: number) {
+    const origin = this.positions.get(unit.id);
+    const threats = this.enemies(unit).filter((enemy) => enemy.melee && alive(enemy))
+      .flatMap((enemy) => this.positions.get(enemy.id) ?? []);
+    if (!origin || !threats.some((point) => distance(origin, point) === 1)) return undefined;
+    const occupied = this.occupancy();
+    const choices = this.visibleCells(unit, range).filter((point) => !occupied.has(cell(point)))
+      .map((point) => ({ point, gap: Math.min(...threats.map((enemy) => distance(enemy, point))) }))
+      .filter(({ gap }) => gap > 1)
+      .sort((a, b) => b.gap - a.gap || distance(origin, a.point) - distance(origin, b.point));
+    const to = choices[0]?.point;
+    if (!to) return undefined;
+    this.positions.set(unit.id, to);
+    return structuredMove({ from: origin, to, path: [to] });
+  }
+
+  openCross(center: GridPoint) {
+    return [center, ...offsets.map(([dx, dy]) => ({ x: center.x + dx, y: center.y + dy }))]
+      .filter((point) => inside(point) && !this.walls.has(cell(point)));
   }
 
   canReach(unit: T, other: T, range: number, ignoreUnits = false) {

@@ -9,6 +9,44 @@ function snapshot(page: Page) {
   });
 }
 
+for (const encounter of [
+  { key: "furnace", title: "熔炉回廊", priority: "喷灰蜥", portraits: [910017, 910018], skill: "喷灰吐息" },
+  { key: "rift", title: "裂隙观测室", priority: "雷针构装", portraits: [910019], skill: "传导电弧" },
+]) {
+  test(`${encounter.title} fits a phone and resolves with the new monsters`, async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 680 }, isMobile: true, hasTouch: true });
+    try {
+      await page.goto(`/?mode=auto-battle&encounter=${encounter.key}`);
+      const room = page.getByRole("group", { name: "战斗房间" });
+      const start = page.getByRole("button", { name: "开始自动战斗" });
+      await expect(page.getByRole("heading", { name: encounter.title })).toBeVisible();
+      await expect(room).toHaveAttribute("data-theme", encounter.key);
+      await expect(room.locator('[data-cell]')).toHaveCount(48);
+      const priority = room.getByRole("button", { name: new RegExp(`${encounter.priority}.*优先目标`) });
+      await expect(priority).toBeVisible();
+      for (const portrait of encounter.portraits) {
+        const image = room.locator(`img[data-portrait-id="${portrait}"]`);
+        await expect(image).toBeVisible();
+        expect(await image.evaluate((node: HTMLImageElement) => node.decode().then(() => node.naturalWidth))).toBe(104);
+      }
+      await expectOneScreen(page, room, start);
+      await priority.tap();
+      await page.getByRole("button", { name: "详情", exact: true }).tap();
+      await expect(page.locator("[data-inspect]")).toContainText("敏捷豁免");
+      await page.getByRole("button", { name: "详情", exact: true }).tap();
+      await page.getByRole("button", { name: "预演首轮" }).tap();
+      await expect(page.locator("[data-opening] li").first()).toBeAttached();
+      await start.tap();
+      await page.getByRole("button", { name: "跳到结算" }).tap();
+      const result = page.getByRole("dialog", { name: "战斗结算" });
+      await expect(result.getByRole("status")).toHaveText(/我方获胜/, { timeout: 20_000 });
+      await expect(result).toContainText(encounter.skill);
+    } finally {
+      await page.close();
+    }
+  });
+}
+
 test("a dungeon encounter uses grid deployment and returns to Run progression", async ({ page }) => {
   test.setTimeout(75_000);
   await page.setViewportSize({ width: 390, height: 844 });

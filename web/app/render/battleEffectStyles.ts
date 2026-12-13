@@ -87,7 +87,7 @@ export function resolveProjectileStyle(effect: string, skillName: string, classI
     };
   }
 
-  if (/(lightning|thunder|eldritch|chain_lightning)/.test(normalized)) {
+  if (/(lightning|thunder|eldritch|conductive_arc)/.test(normalized)) {
     return {
       kind: "lightning",
       core: "#fff3b0",

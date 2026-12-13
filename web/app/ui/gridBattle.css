@@ -160,6 +160,17 @@
   pointer-events: none;
 }
 
+.grid-room[data-theme="furnace"] { --room-stone: #9b5e39; --room-seam: #40251e; }
+.grid-room[data-theme="rift"] { --room-stone: #686eae; --room-seam: #303150; }
+.grid-room[data-theme] .grid-tile[data-wall="true"] {
+  background: repeating-linear-gradient(0deg, transparent 0 7px, var(--room-seam) 7px 9px),
+    linear-gradient(115deg, var(--room-stone), var(--room-seam));
+  border-color: var(--room-stone);
+}
+.grid-room[data-theme] .grid-tile[data-wall="true"]::before {
+  background: linear-gradient(90deg, var(--room-stone), var(--room-seam));
+}
+
 .grid-map { --room-wall: clamp(15px, 3.9vw, 27px); }
 .grid-room {
   --battle-room-height: clamp(300px, 58dvh, 560px);
@@ -537,6 +548,19 @@
 }
 .grid-demo .grid-tile[data-forecast="right"]::after { border-color: #f4a88b; background: #f4a88b22; }
 .grid-demo .grid-tile[data-forecast="both"]::after { border-color: #e8c67f; background: #e8c67f22; }
+.grid-demo .grid-tile[data-web] {
+  background-image: repeating-linear-gradient(45deg, transparent 0 9px, #b8bce59c 9px 10px),
+    repeating-linear-gradient(-45deg, transparent 0 9px, #b8bce599 9px 10px);
+  border-color: #a7a8d9;
+}
+.grid-demo .grid-tile[data-guardians] {
+  background-image: radial-gradient(ellipse, #fbdf8840, #c8a0552b);
+  border-color: #d4b470;
+}
+.grid-demo .grid-tile[data-blast] {
+  background-image: radial-gradient(ellipse at 60% 70%, #fca24a65, #af412fa0);
+  border-color: #ed865a;
+}
 .grid-state-marker {
   position: absolute;
   inset: 0 -4px auto auto;

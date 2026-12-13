@@ -318,5 +318,103 @@
     ],
     "Star": 4,
     "Quality": 4
+  },
+  {
+    "ID": 910017,
+    "EnemyName": "熔渣魔像",
+    "Class": 2,
+    "MonsterType": 0,
+    "Level": 7,
+    "CR": "1",
+    "XP": 200,
+    "Role": "frontliner",
+    "BaseHp": 30,
+    "AcBonus": 8,
+    "AbilityScores": {
+      "str": 16,
+      "dex": 6,
+      "con": 16,
+      "int": 3,
+      "wis": 10,
+      "cha": 3
+    },
+    "SkillIDs": [
+      {
+        "skillId": 80002001,
+        "level": 1
+      }
+    ],
+    "Star": 4,
+    "Quality": 4,
+    "GridMovement": 1,
+    "Resistances": [
+      "fire"
+    ]
+  },
+  {
+    "ID": 910018,
+    "EnemyName": "喷灰蜥",
+    "Class": 7,
+    "MonsterType": 0,
+    "Level": 7,
+    "CR": "1/2",
+    "XP": 100,
+    "Role": "artillery",
+    "BaseHp": 20,
+    "AcBonus": 3,
+    "AbilityScores": {
+      "str": 8,
+      "dex": 14,
+      "con": 13,
+      "int": 14,
+      "wis": 11,
+      "cha": 8
+    },
+    "SkillIDs": [
+      {
+        "skillId": 80007001,
+        "level": 1
+      },
+      {
+        "skillId": 81000001,
+        "level": 1
+      }
+    ],
+    "Star": 3,
+    "Quality": 3,
+    "GridMovement": 2
+  },
+  {
+    "ID": 910019,
+    "EnemyName": "雷针构装",
+    "Class": 9,
+    "MonsterType": 0,
+    "Level": 12,
+    "CR": "1",
+    "XP": 200,
+    "Role": "artillery",
+    "BaseHp": 30,
+    "AcBonus": 5,
+    "AbilityScores": {
+      "str": 8,
+      "dex": 12,
+      "con": 14,
+      "int": 16,
+      "wis": 12,
+      "cha": 8
+    },
+    "SkillIDs": [
+      {
+        "skillId": 80009001,
+        "level": 1
+      },
+      {
+        "skillId": 81000002,
+        "level": 1
+      }
+    ],
+    "Star": 4,
+    "Quality": 4,
+    "GridMovement": 2
   }
 ]

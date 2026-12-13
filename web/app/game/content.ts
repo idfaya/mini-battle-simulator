@@ -14,7 +14,7 @@ type Weight = { weight: number };
 type Entry<T> = { entries: (T & Weight)[] };
 export type SkillSpec = {
   id: number; name: string; classId: number; skillType: number; cooldown: number; skillCost: number; effect: string;
-  mode: string; range?: number; dice?: string; kind?: string;
+  mode: string; range?: number; dice?: string; kind?: string; description?: string;
 };
 export type FeatEffect = { type: string; skill?: number; oldSkill?: number; newSkill?: number;
   add?: Record<string, number | boolean | string | Record<string, number | boolean | string>> };
@@ -59,6 +59,7 @@ export const skills: Table<SkillSpec> = index(skillsJson.map((data) => ({
   id: data.id, name: data.name, classId: data.classId, skillType: data.skillType, cooldown: data.cooldown,
   skillCost: data.skillCost, effect: data.execution?.type ?? data.symbol,
   mode: data.rules.gridMode, range: data.rules.gridRange, dice: data.rules.damageDice, kind: data.rules.kind,
+  description: data.tags?.some((tag) => tag === "monster" || tag === "tactical_spell") ? data.description : undefined,
 })), (skill) => skill.id);
 export const classBasics = Object.fromEntries(Object.values(skills).filter((skill) => skill?.skillType === 1)
   .map((skill) => [skill!.classId, skill!.id])) as Table<number>;

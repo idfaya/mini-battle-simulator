@@ -20,7 +20,8 @@ export type UnitState = {
   gridMovement?: number;
   gridBasicAttacks?: number;
   gridMartialArts?: boolean;
-  gridSkills?: { id: number; name: string; kind: number; cooldown: number; range?: number; approach?: number }[];
+  gridResistances?: string[];
+  gridSkills?: { id: number; name: string; kind: number; cooldown: number; range?: number; approach?: number; description?: string }[];
   classId: number;
   className: string;
   classIcon: string;
@@ -75,6 +76,8 @@ export type ActionOrderState = {
 export type BattleSnapshot = {
   phase: "running" | "ended";
   gridWalls?: GridPoint[];
+  gridWebs?: GridPoint[];
+  gridGuardians?: GridPoint[];
   round: number;
   activeHeroId: string | null;
   leftTeam: UnitState[];

@@ -2,7 +2,7 @@ import { classHitDie, maxHp, pacedHp, type AbilityModifiers } from "./ability5e"
 import { AutoBattle, createHero, type Hero } from "./combat";
 import { catalog, data, events, feats, heroes, trinkets, type EffectParams, type EventOutcome, type Feat, type Item } from "./content";
 import { generateChapter, generateHiddenFloor, type DungeonFloor, type DungeonRoom } from "./dungeon";
-import { encounterXp, resolveEncounter, type Encounter } from "./encounter";
+import { encounterXp, resolveEncounter, roomLayout, type Encounter } from "./encounter";
 import type { ExpeditionEngine, ExpeditionOptions } from "./expeditionEngine";
 import { SeededRandom } from "./rng";
 import type { BattleEvent, GridPoint, RoomSide } from "../types/battle";
@@ -566,17 +566,20 @@ export class NativeExpedition implements ExpeditionEngine {
       const selectable = available.includes(room.id);
       const watch = room.payload.skeletonWatch;
       const altar = room.payload.altarEntrySide;
+      const branch = room.payload.branchEncounter;
       const showTactics = current && this.phase === "battle";
       return {
         id: room.id, floor: floor.floorDepth, lane: room.id % 1000, gridX: room.gridX, gridY: room.gridY,
         floorGridW: floor.gridW, floorGridH: floor.gridH, nodeType: room.roomType,
         title: visited ? room.title : "", visited, current, selectable, revealed: visited, titleVisible: visited,
         nextNodeIds: [...room.neighbors], isHiddenFloor: floor.isHidden,
-        doorHint: !visited && selectable ? altar ? "门后传来低声祷告" : watch
-          ? room.gridX === here.gridX ? "门后有骨甲碰撞声" : "门后能听见弓弦声" : undefined : undefined,
-        tacticalBrief: showTactics ? altar ? "绕石柱，先压制治疗祭司" : watch
-          ? entry === "east" || entry === "west" ? "侧门 · 绕墙先打弓手" : "正门 · 让前排顶住窄口" : undefined : undefined,
-        tacticalTargetId: showTactics && altar ? 910016 : undefined,
+        doorHint: !visited && selectable ? branch?.hint ?? (altar ? "门后传来低声祷告" : watch
+          ? room.gridX === here.gridX ? "门后有骨甲碰撞声" : "门后能听见弓弦声" : undefined) : undefined,
+        tacticalBrief: showTactics ? branch?.brief ?? (altar ? "绕石柱，先压制治疗祭司" : watch
+          ? entry === "east" || entry === "west" ? "侧门 · 绕墙先打弓手" : "正门 · 让前排顶住窄口" : undefined) : undefined,
+        tacticalTargetId: showTactics ? branch?.target ?? (altar ? 910016 : undefined) : undefined,
+        roomTheme: visited ? branch?.theme : undefined,
+        roomWalls: visited && branch ? roomLayout(room, branch.facing).walls : undefined,
       };
     }));
     const stairs = this.phase === "stair" ? {

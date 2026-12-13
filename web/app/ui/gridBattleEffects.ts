@@ -184,11 +184,25 @@ export class GridBattleEffects {
         const token = destination?.querySelector(".grid-token");
         if (!token || reduced) continue;
         const end = this.center(destination);
+        if (payload.teleport) {
+          const palette = resolveElementStyle("ice");
+          this.pulse("charge", this.center(this.tile(path[0])), duration(260), palette);
+          this.pulse("charge", end, duration(260), palette);
+          continue;
+        }
         const frames = path.map((point) => {
           const position = this.center(this.tile(point));
           return { transform: translate(position.x - end.x, position.y - end.y) };
         });
         token.animate(frames, { duration: duration(path.length === 2 ? 170 : 260), easing: "ease-in-out" });
+        continue;
+      }
+
+      if (type === "SpellAreaHit" && Array.isArray(payload.cells) && !reduced) {
+        const palette = resolveElementStyle("fire");
+        for (const point of payload.cells as GridPoint[]) {
+          this.pulse("charge", this.center(this.tile(point)), timelineDuration(330), palette);
+        }
         continue;
       }
 
@@ -215,7 +229,7 @@ export class GridBattleEffects {
         const caster = find(payload.heroId);
         const source = tileFor(caster);
         if (!source || !caster) continue;
-        const origin = this.center(source);
+        let origin = this.center(source);
         const effect = String(payload.effect ?? "");
         const name = String(payload.skillName ?? "");
         const theme = resolveElementTheme(effect, name, caster.classId);
@@ -256,12 +270,23 @@ export class GridBattleEffects {
           const angle = Math.atan2(dy, dx);
           if (op === "projectile") {
             const style = resolveProjectileStyle(effect, name, caster.classId);
+            if (effect === "magic_missile") {
+              for (const arc of [-16, 0, 16]) {
+                this.effect("orb", origin, [
+                  { transform: centered },
+                  { offset: .5, transform: `${centered} ${translate(dx * .5 - arc * Math.sin(angle), dy * .5 + arc * Math.cos(angle))}` },
+                  { transform: `${centered} ${translate(dx, dy)}` },
+                ], next, "", { ring: "#b3a4fb", trail: "#9b86ef", core: "#f0ebff" });
+              }
+              continue;
+            }
             const arc = Math.min(style.arcHeight, Math.hypot(dx, dy) / 5);
             this.effect(style.kind, origin, [
               { transform: `${centered} rotate(${angle}rad)` },
               { offset: .45, transform: `${centered} ${translate(dx * .45, dy * .45 - arc)} rotate(${angle}rad)` },
               { transform: `${centered} ${translate(dx, dy)} rotate(${angle}rad)` },
             ], next, "", { ring: style.glow, trail: style.trail, core: style.core });
+            if (effect === "conductive_arc") origin = end;
           } else if (strike && melee && !swung) {
             this.swingWeapon(caster, source, origin, end, speed, palette);
             swung = true;

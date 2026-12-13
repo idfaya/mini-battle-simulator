@@ -1491,7 +1491,7 @@ function renderMapPanel(controls: RunControls, snapshot: RunSnapshot) {
       ? () => openRoomDialog(controls.eventDialog) : undefined;
   const arrival = renderExpeditionRoom(
     controls.roomPanel, snapshot,
-    controls.encounterTerrain.get(`${snapshot.chapterId}:${room?.id}`) ?? [],
+    room?.roomWalls ?? controls.encounterTerrain.get(`${snapshot.chapterId}:${room?.id}`) ?? [],
     snapshot.roomEntrySide, changed, controls.pendingDoorId, selectDoor,
     liveEvent ?? controls.roomEvents.get(roomView ?? ""),
     openProp,

@@ -25,7 +25,7 @@ export async function bootstrapApp(container: HTMLElement): Promise<AppHandle> {
   const useLegacy = import.meta.env.DEV && (standaloneBattleMode || params.get("engine") === "lua");
   if (mode && (["auto-battle", "battle", "single-battle", "single"].includes(mode)
     || (mode === "battle-debug" && !standaloneBattleMode))) {
-    return bootstrapGridBattle(container, useLegacy);
+    return bootstrapGridBattle(container, useLegacy, params.get("encounter"));
   }
 
   const shell = document.createElement("div");
@@ -404,6 +404,7 @@ async function bootstrapRunMode(
       title: node?.title ?? "地牢遭遇",
       tacticalBrief: node?.tacticalBrief,
       tacticalTargetId: node?.tacticalTargetId,
+      roomTheme: node?.roomTheme,
       stepMs: legacyHost ? undefined : 250,
       doors: [...roomConnections(node, snapshot.map?.nodes ?? []).keys()],
       entrySide,

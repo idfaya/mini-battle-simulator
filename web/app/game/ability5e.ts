@@ -1,6 +1,6 @@
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
 export type AbilityModifiers = Partial<Record<Ability, number>>;
-type Save = "con" | "dex" | "wis";
+type Save = "str" | "con" | "dex" | "wis";
 
 type Profile = {
   attack: Ability;
@@ -14,15 +14,15 @@ const armor = (base: number) => ({ dex = 0 }: AbilityModifiers) => base + dex;
 const mediumArmor = ({ dex = 0 }: AbilityModifiers) => 13 + Math.min(2, dex);
 const profiles: Readonly<Partial<Record<number, Profile>>> = {
   1: { attack: "dex", hitDie: 8, saves: ["dex"], armor: armor(11) },
-  2: { attack: "str", hitDie: 10, saves: ["con", "wis"], armor: () => 17 },
-  3: { attack: "dex", spell: "wis", hitDie: 8, saves: ["con", "dex"], armor: ({ dex = 0, wis = 0 }) => 10 + dex + wis },
+  2: { attack: "str", hitDie: 10, saves: ["str", "con", "wis"], armor: () => 17 },
+  3: { attack: "dex", spell: "wis", hitDie: 8, saves: ["str", "con", "dex"], armor: ({ dex = 0, wis = 0 }) => 10 + dex + wis },
   4: { attack: "str", spell: "cha", hitDie: 10, saves: ["con"], armor: mediumArmor },
-  5: { attack: "dex", spell: "wis", hitDie: 10, saves: ["dex", "wis"], armor: armor(12) },
+  5: { attack: "dex", spell: "wis", hitDie: 10, saves: ["str", "dex", "wis"], armor: armor(12) },
   6: { attack: "str", spell: "wis", hitDie: 8, saves: ["wis"], armor: mediumArmor },
   7: { attack: "int", spell: "int", hitDie: 6, saves: ["wis"], armor: armor(10) },
   8: { attack: "int", spell: "int", hitDie: 6, saves: ["con", "wis"], armor: armor(10) },
   9: { attack: "int", spell: "int", hitDie: 6, saves: ["dex", "wis"], armor: armor(10) },
-  10: { attack: "str", hitDie: 12, saves: ["con"], armor: ({ dex = 0, con = 0 }) => 10 + dex + con },
+  10: { attack: "str", hitDie: 12, saves: ["str", "con"], armor: ({ dex = 0, con = 0 }) => 10 + dex + con },
 };
 
 export const combatPacing = { attackRollBonus: 2, spellDCBonus: 1, hpMultiplier: 1.25 } as const;

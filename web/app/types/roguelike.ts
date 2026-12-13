@@ -1,4 +1,6 @@
-import type { BattleCommand, BattleEvent, BattleSnapshot, RoomSide } from "./battle";
+import type { BattleCommand, BattleEvent, BattleSnapshot, GridPoint, RoomSide } from "./battle";
+
+export type RoomTheme = "furnace" | "rift";
 
 export type RunPhase =
   | "map"
@@ -39,6 +41,8 @@ export type RunMapNodeState = {
   doorHint?: string;
   tacticalBrief?: string;
   tacticalTargetId?: number;
+  roomTheme?: RoomTheme;
+  roomWalls?: readonly GridPoint[];
   visited: boolean;
   current: boolean;
   selectable: boolean;

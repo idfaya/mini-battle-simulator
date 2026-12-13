@@ -17,6 +17,7 @@
 - **危险操作后置**：删除、`git reset`、大面积覆盖等放最后，并先说明影响。
 - **Web E2E 按职业收口**：只改某职业技能 / Feat / 被动时，只跑该职业对应用例（见 [`docs/README.md`](docs/README.md) §Web E2E）；**不要默认跑全量 Playwright**。跨职业 / 战斗核心 / SSOT / Roguelike 流程改动再扩面或全量回归；**仅 `bin/` 不算 Web 验收完成**。
 - **提交节奏**：完成后不自动 commit；用户确认后再 commit，commit 后自动 push。
+- **开发版发布**：开发阶段以 Web 为首发，发布到 GitHub Pages。发布 Pages 的请求授权提交并推送本次 Web 改动。微信和抖音小游戏在单独要求时再构建或发布。
 
 ## 改代码前读什么
 
