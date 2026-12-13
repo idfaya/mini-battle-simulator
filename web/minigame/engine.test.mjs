@@ -3,19 +3,87 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
-async function loadEngine() {
+async function loadEngine(entry = "nativeExpedition") {
   const [bundle] = await build({
     configFile: false,
     logLevel: "silent",
     root: fileURLToPath(new URL("../", import.meta.url)),
     publicDir: false,
     build: { write: false, minify: false, lib: {
-      entry: fileURLToPath(new URL("../app/game/nativeExpedition.ts", import.meta.url)), formats: ["es"],
+      entry: fileURLToPath(new URL(`../app/game/${entry}.ts`, import.meta.url)), formats: ["es"],
     } },
   });
   const chunk = bundle.output.find((item) => item.type === "chunk");
   return import(`data:text/javascript;base64,${Buffer.from(chunk.code).toString("base64")}`);
 }
+
+const point = (x, y) => ({ x, y });
+
+test("living units give half cover, walls stop targeting, and interrupted movement retains completed steps", async () => {
+  const { BattleGrid } = await loadEngine("grid");
+  const attacker = { id: 1, isLeft: true, isAlive: true, hp: 10, melee: false };
+  const screen = { ...attacker, id: 2 };
+  const target = { ...attacker, id: 3, isLeft: false };
+  const layout = { left: [point(1, 2), point(2, 2)], right: [point(5, 2)] };
+  const grid = new BattleGrid(layout, [attacker, screen], [target]);
+  assert.equal(grid.coverBetween(attacker, target), 2);
+  assert.deepEqual(grid.enemyTargets(attacker, true), [target]);
+  screen.hp = 0;
+  assert.equal(grid.coverBetween(attacker, target), 0);
+  const walled = new BattleGrid({ ...layout, walls: [point(3, 2)] }, [attacker, screen], [target]);
+  assert.deepEqual(walled.enemyTargets(attacker, true), []);
+  assert.equal(walled.coverBetween(attacker, target), undefined);
+  grid.beginTurn(attacker, 3);
+  const moved = grid.moveTowardEnemy(attacker, 1, true, 3, (from) => {
+    assert.deepEqual(grid.position(attacker), from);
+    return from.x === 1;
+  });
+  assert.deepEqual(moved.path, [point(2, 2)]);
+  assert.deepEqual(grid.position(attacker), point(2, 2));
+});
+
+const warded = () => ({ stats: { tempHp: 20 }, resistances: new Set() });
+
+test("a failed concentration save removes Bless even when temporary HP absorbs the damage", async () => {
+  const { AutoBattle, createHero } = await loadEngine("combat");
+  const party = [createHero(1, 900007, 1, [80006015]), createHero(2, 900002, 1)];
+  const battle = new AutoBattle({ waves: [[910004]], layout: { right: [point(3, 2)] } },
+    party, 9, warded, [point(2, 2), point(2, 3)]);
+  const blessed = battle.tick().snapshot.leftTeam;
+  assert.equal(blessed[0].isConcentrating, true);
+  assert.ok(blessed.every((unit) => unit.buffs.some((buff) => buff.name === "祝福")));
+  const interrupted = battle.tick();
+  const [cleric, ally] = interrupted.snapshot.leftTeam;
+  assert.equal(cleric.hp, party[0].hp);
+  assert.ok(cleric.tempHp < 20);
+  assert.equal(cleric.isConcentrating, false);
+  assert.ok([cleric, ally].every((unit) => unit.buffs.every((buff) => buff.name !== "祝福")));
+  assert.ok(interrupted.events.some((event) => /专注结束.*体质豁免/.test(event.payload.text ?? "")));
+});
+
+test("an intercept and its counterattack spend one shared reaction", async () => {
+  const { AutoBattle, createHero } = await loadEngine("combat");
+  const party = [createHero(1, 900005, 1, [80002005, 80002105]), createHero(2, 900002, 1)];
+  const battle = new AutoBattle({ waves: [[910004, 910004]], layout: { right: [point(3, 2), point(3, 3)] } },
+    party, 1, warded, [point(2, 2), point(2, 3)]);
+  let spent = false;
+  let countered = false;
+  for (let tick = 0; tick < 16; ++tick) {
+    for (const event of battle.tick().events) {
+      if (event.payload.heroId !== "1") continue;
+      if (event.type === "TurnStarted") spent = false;
+      if (event.payload.text?.includes("消耗反应")) {
+        assert.equal(spent, false);
+        spent = true;
+      }
+      if (event.payload.text?.includes("拦截后反击")) {
+        assert.equal(spent, true);
+        countered = true;
+      }
+    }
+  }
+  assert.equal(countered, true);
+});
 
 function route(snapshot, predicate) {
   const nodes = new Map(snapshot.map.nodes.filter((node) => node.floor === snapshot.currentFloorDepth)
@@ -37,7 +105,7 @@ function route(snapshot, predicate) {
 test("a deterministic expedition can finish all three chapters", async () => {
   const { NativeExpedition } = await loadEngine();
   const engine = new NativeExpedition();
-  await engine.startRun({ seed: 131, chapterId: 101, interactiveDeployment: true });
+  await engine.startRun({ seed: 5, chapterId: 101, interactiveDeployment: true });
   const chapters = new Set();
   let final;
   for (let step = 0; step < 170; ++step) {

@@ -63,6 +63,7 @@ export type GridLayout = {
 };
 
 export type GridMove = { from: GridPoint; to: GridPoint; path: GridPoint[] };
+type BeforeStep = (from: GridPoint, to: GridPoint) => boolean;
 
 function fromEdge(side: RoomSide, column: number, row: number): GridPoint {
   if (side === "east") return { x: GRID_WIDTH + 1 - column, y: row };
@@ -149,21 +150,33 @@ export class BattleGrid<T extends GridUnit> {
     return false;
   }
 
-  private hasSight(origin: GridPoint, target: GridPoint, blocked: ReadonlyMap<number, number> | undefined, caster: number) {
+  private traceSight(origin: GridPoint, target: GridPoint, occupied: ReadonlyMap<number, number> | undefined, caster: number) {
     let { x, y } = origin;
     const dx = Math.abs(target.x - x), dy = Math.abs(target.y - y);
     const sx = Math.sign(target.x - x), sy = Math.sign(target.y - y);
     let ix = 0, iy = 0;
+    let cover = 0;
     while (ix < dx || iy < dy) {
       const crossX = (2 * ix + 1) * dy, crossY = (2 * iy + 1) * dx;
       if (crossX <= crossY) { x += sx; ++ix; }
       if (crossY <= crossX) { y += sy; ++iy; }
-      if (x === target.x && y === target.y) return true;
+      if (x === target.x && y === target.y) break;
       const key = cell({ x, y });
-      const obstacle = blocked?.get(key);
-      if (this.walls.has(key) || (obstacle !== undefined && obstacle !== caster)) return false;
+      if (this.walls.has(key)) return undefined;
+      const obstacle = occupied?.get(key);
+      if (obstacle !== undefined && obstacle !== caster) cover = 2;
     }
-    return true;
+    return cover;
+  }
+
+  private hasSight(origin: GridPoint, target: GridPoint, blocked: ReadonlyMap<number, number> | undefined, caster: number) {
+    return this.traceSight(origin, target, blocked, caster) === 0;
+  }
+
+  coverBetween(unit: T, target: T) {
+    const from = this.positions.get(unit.id);
+    const to = this.positions.get(target.id);
+    return from && to ? this.traceSight(from, to, this.occupancy(), unit.id) : undefined;
   }
 
   canReach(unit: T, other: T, range: number, ignoreUnits = false) {
@@ -223,24 +236,30 @@ export class BattleGrid<T extends GridUnit> {
     return this.turn?.id === unit.id ? Math.min(limit, this.turn.remaining) : limit;
   }
 
-  private commit(unit: T, move?: GridMove) {
-    if (move) {
-      this.positions.set(unit.id, move.to);
-      if (this.turn?.id === unit.id) this.turn.remaining -= move.path.length;
-      return structuredMove(move);
+  private commit(unit: T, move?: GridMove, beforeStep?: BeforeStep) {
+    if (!move) return undefined;
+    let from = move.from;
+    const path: GridPoint[] = [];
+    for (const point of move.path) {
+      if (beforeStep && !beforeStep(from, point)) break;
+      this.positions.set(unit.id, point);
+      path.push(point);
+      from = point;
     }
-    return undefined;
+    if (!path.length) return undefined;
+    if (this.turn?.id === unit.id) this.turn.remaining -= path.length;
+    return structuredMove({ from: move.from, to: from, path });
   }
 
-  moveTowardEnemy(unit: T, range = this.basicRange(unit), ignoreUnits = false, allowance = 2) {
+  moveTowardEnemy(unit: T, range = this.basicRange(unit), ignoreUnits = false, allowance = 2, beforeStep?: BeforeStep) {
     const origin = this.positions.get(unit.id);
     const steps = this.available(unit, allowance);
     if (!origin || steps < 1) return undefined;
     const targets = this.enemies(unit).filter(alive).flatMap((enemy) => this.positions.get(enemy.id) ?? []);
-    return this.commit(unit, this.pathToAttack(unit, origin, targets, range, ignoreUnits, steps, GRID_HEIGHT * GRID_WIDTH));
+    return this.commit(unit, this.pathToAttack(unit, origin, targets, range, ignoreUnits, steps, GRID_HEIGHT * GRID_WIDTH), beforeStep);
   }
 
-  approach(unit: T, target: T, allowance: number, commit = false) {
+  approach(unit: T, target: T, allowance: number, commit = false, beforeStep?: BeforeStep) {
     const origin = this.positions.get(unit.id);
     const end = this.positions.get(target.id);
     const steps = this.available(unit, allowance);
@@ -248,7 +267,7 @@ export class BattleGrid<T extends GridUnit> {
     const gap = distance(origin, end);
     if (gap <= 1 || gap > steps + 1) return undefined;
     const move = this.pathToAttack(unit, origin, [end], 1, false, steps, steps);
-    return commit ? this.commit(unit, move) : move && structuredMove(move);
+    return commit ? this.commit(unit, move, beforeStep) : move && structuredMove(move);
   }
 
   private pathToAttack(unit: T, origin: GridPoint, targets: GridPoint[], range: number, ignoreUnits: boolean, budget: number, searchLimit: number) {

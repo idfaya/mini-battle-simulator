@@ -186,6 +186,7 @@ export function drawBoard(surface: Surface, top: number, bottom: number, state: 
 
 export function describeEvent(event: BattleEvent) {
   const p = event.payload;
+  if (event.type === "CombatLog" && typeof p.text === "string") return p.text;
   if (event.type === "SkillCastStarted" && p.heroName && p.skillName) return `${p.heroName} · ${p.skillName}`;
   if (event.type === "DamageDealt" && Number(p.damage) > 0) return `${p.targetName} 受到 ${p.damage} 伤害`;
   if (event.type === "HealReceived" && Number(p.healAmount) > 0) return `${p.targetName} 恢复 ${p.healAmount} 生命`;

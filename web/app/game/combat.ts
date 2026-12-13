@@ -22,9 +22,9 @@ export function createHero(id: number, configId: number, level: number, specialS
   return { id, configId, name: hero?.Name ?? "冒险者", classId, level, hp, maxHp: hp, modifiers, ownedFeats, effects };
 }
 type Mod = number | boolean | string;
-type Status = "Bless" | "Guard" | "Burn" | "Frost" | "Frozen" | "Stun" | "Mark" | "Blind" | "Vulnerable" | "Rage";
+type Status = "Guard" | "Burn" | "Frost" | "Frozen" | "Stun" | "Mark" | "Blind" | "Vulnerable" | "Rage";
 const statusNames: Record<Status, string> = {
-  Bless: "祝福", Guard: "护卫", Burn: "燃烧", Frost: "寒霜", Frozen: "冻结", Stun: "震慑", Mark: "印记",
+  Guard: "护卫", Burn: "燃烧", Frost: "寒霜", Frozen: "冻结", Stun: "震慑", Mark: "印记",
   Blind: "目盲", Vulnerable: "易伤", Rage: "狂暴",
 };
 type Unit = GridUnit & {
@@ -34,7 +34,11 @@ type Unit = GridUnit & {
   classMods: Record<string, Mod>; conditions: Map<Status, { until: number; power: number }>;
   cooldowns: Map<number, number>; initiativeRoll: number; initiative: number; turnCount: number;
   tempHp: number; charges: Map<number, number>; type?: number; phase: number; firstHit: boolean;
+  reactionReady: boolean;
+  concentration?: { skill: SkillSpec; targets: Set<number>; expires: number };
 };
+type HitKind = "action" | "extra" | "reaction";
+const BLESS_BUFF_ID = 80006015;
 
 const fire = new Set(["fire_bolt", "ash_burst", "flame_storm"]);
 const cold = new Set(["frost_ray", "freezing_nova", "blizzard"]);
@@ -131,12 +135,12 @@ export class AutoBattle {
       spellAttack: Math.max(0, proficiency + spellModifier(classId, mods) + combatPacing.attackRollBonus + (extra.spellAttackDelta ?? 0)),
       spellDC: Math.max(10, 8 + proficiency + spellModifier(classId, mods) + combatPacing.spellDCBonus + (extra.spellDCDelta ?? 0)),
       saves: Object.fromEntries((["con", "dex", "wis"] as const).map((key) => [
-        key, Math.max(0, (mods[key] ?? 0) + (saveProficient(classId, key) ? proficiency : 0)) + (extra.rounds ? 0 : extra.saveDelta ?? 0),
+        key, (mods[key] ?? 0) + (saveProficient(classId, key) ? proficiency : 0) + (extra.rounds ? 0 : extra.saveDelta ?? 0),
       ])) as Unit["saves"],
       skills: ids.flatMap((skillId) => skills[skillId] ?? []), skillMods, classMods,
       conditions: new Map(), cooldowns: new Map(), charges: new Map(), initiativeRoll,
       initiative: initiativeRoll + (mods.dex ?? 0), turnCount: 0, tempHp: extra.tempHp ?? 0,
-      type: enemy?.MonsterType, phase: 1, firstHit: true,
+      type: enemy?.MonsterType, phase: 1, firstHit: true, reactionReady: true,
     };
   }
 
@@ -169,10 +173,60 @@ export class AutoBattle {
     return value && value.until > this.round ? value.power : 0;
   }
 
+  private blessingDuration(unit: Unit) {
+    let rounds = 0;
+    for (const ally of this.allies(unit)) {
+      const spell = ally.concentration;
+      if (spell?.targets.has(unit.id)) rounds = Math.max(rounds, spell.expires - this.round);
+    }
+    return rounds;
+  }
+
+  private buffModifier(unit: Unit, channel: "hitDelta" | "saveDelta") {
+    const temporary = this.round <= (unit.extra.rounds ?? 0) ? unit.extra[channel] ?? 0 : 0;
+    return temporary + (this.blessingDuration(unit) ? this.random.integer(1, 4) : 0);
+  }
+
+  private endConcentration(unit: Unit, reason: string) {
+    const previous = unit.concentration;
+    if (!previous) return;
+    unit.concentration = undefined;
+    this.emit("CombatLog", { heroId: String(unit.id), skillId: previous.skill.id,
+      text: `${unit.name}的「${previous.skill.name}」专注结束 · ${reason}` });
+  }
+
+  private canReact(unit: Unit) {
+    return unit.reactionReady && unit.isAlive && !this.status(unit, "Frozen") && !this.status(unit, "Stun");
+  }
+
+  private spendReaction(unit: Unit, name: string) {
+    unit.reactionReady = false;
+    this.emit("CombatLog", { heroId: String(unit.id), text: `${unit.name}消耗反应 · ${name}` });
+  }
+
+  private reactionAttack(unit: Unit, target: Unit) {
+    const skill = this.basic(unit);
+    this.emit("SkillTimelineFrame", {
+      heroId: String(unit.id), skillId: skill.id, skillName: skill.name,
+      op: "attack", effect: skill.effect, nextFrameMs: 240, targets: [{ id: String(target.id), name: target.name }],
+    });
+    this.hit(unit, target, skill, "reaction");
+  }
+
+  private guardCounter(protector: Unit, attacker: Unit) {
+    if (protector.isAlive && this.has(protector, 80002105)
+      && this.grid.canReach(protector, attacker, 2, true)
+      && !this.status(protector, "Frozen") && !this.status(protector, "Stun")) {
+      this.emit("CombatLog", { heroId: String(protector.id), text: `${protector.name}拦截后反击` });
+      this.reactionAttack(protector, attacker);
+    }
+  }
+
   private apply(unit: Unit, status: Status, duration: number, power = 1) {
     if (!unit.isAlive) return;
     unit.conditions.set(status, { until: this.round + Math.max(1, duration), power });
     this.emit("BuffAdded", { targetId: String(unit.id), targetName: unit.name, buffName: statusNames[status] });
+    if (status === "Frozen" || status === "Stun") this.endConcentration(unit, statusNames[status]);
   }
 
   private dice(expression?: string, critical = false) {
@@ -197,6 +251,19 @@ export class AutoBattle {
     if (move) this.emit("GridUnitMoved", { heroId: String(unit.id), heroName: unit.name, ...move });
   }
 
+  private reactToStep(unit: Unit, from: GridPoint, to: GridPoint) {
+    for (const enemy of this.allTargets(unit)) {
+      if (!enemy.melee || !this.canReact(enemy)) continue;
+      const point = this.grid.position(enemy);
+      if (!point || Math.abs(from.x - point.x) + Math.abs(from.y - point.y) !== 1
+        || Math.abs(to.x - point.x) + Math.abs(to.y - point.y) <= 1) continue;
+      this.spendReaction(enemy, `对${unit.name}借机攻击`);
+      this.reactionAttack(enemy, unit);
+      if (!unit.isAlive) return false;
+    }
+    return true;
+  }
+
   private basic(unit: Unit) { return unit.skills.find((skill) => skill.skillType === 1)!; }
   private reach(unit: Unit, skill: SkillSpec) { return skill.range ?? (skill.mode === "attack" ? this.grid.basicRange(unit) : 6); }
   private healingTarget(unit: Unit, skill: SkillSpec) {
@@ -206,6 +273,7 @@ export class AutoBattle {
 
   private select(unit: Unit) {
     const basic = this.basic(unit);
+    const beforeStep = (from: GridPoint, to: GridPoint) => this.reactToStep(unit, from, to);
     const available = unit.skills.filter((skill) => skill.skillType !== 1 && skill.mode !== "passive"
       && (unit.cooldowns.get(skill.id) ?? 0) <= unit.turnCount
       && (!once.has(skill.effect) || (unit.charges.get(skill.id) ?? 0) < (1 + this.number(unit, skill.id, "secondWindCharges"))));
@@ -217,8 +285,14 @@ export class AutoBattle {
       if (selfHeal.has(skill.effect) && unit.hp / unit.maxHp < 0.6) return { skill, targets: [unit] };
     }
     for (const skill of available) {
-      if (skill.effect === "sanctuary_prayer" && this.allies(unit).some((ally) => ally !== unit && !this.status(ally, "Bless"))) {
-        return { skill, targets: this.allies(unit).filter((ally) => this.grid.canReach(unit, ally, 6, true)).slice(0, 3) };
+      if (skill.effect === "sanctuary_prayer" && !unit.concentration) {
+        const candidates = this.allies(unit).filter((ally) => !this.blessingDuration(ally)
+          && this.grid.canReach(unit, ally, 4, true));
+        const engaged = (ally: Unit) => Boolean(this.grid.enemyTargets(ally, true)?.length);
+        const targets = candidates.map((ally) => ({ ally, engaged: Number(engaged(ally)) }))
+          .sort((a, b) => b.engaged - a.engaged || a.ally.id - b.ally.id)
+          .slice(0, 3).map((entry) => entry.ally);
+        if (targets.some((ally) => ally !== unit)) return { skill, targets };
       }
       if (protects.has(skill.effect) && !this.status(unit, "Guard") && this.allies(unit).length > 1
         && this.grid.enemyTargets(unit, true, 2)?.length) return { skill, targets: [unit] };
@@ -228,22 +302,21 @@ export class AutoBattle {
       if (skill.effect === "shadow_combo") {
         const targets = this.allTargets(unit).filter((enemy) => this.grid.approach(unit, enemy, 3));
         if (targets.length) {
-          this.announceMove(unit, this.grid.approach(unit, targets[0], 3, true));
-          return { skill, targets: targets.slice(0, 1) };
+          this.announceMove(unit, this.grid.approach(unit, targets[0], 3, true, beforeStep));
+          return { skill, targets: unit.isAlive ? targets.slice(0, 1) : [] };
         }
       }
     }
     if (!this.targets(unit, basic).length) {
-      this.announceMove(unit, this.grid.moveTowardEnemy(unit, this.reach(unit, basic), false, this.movement(unit)));
+      this.announceMove(unit, this.grid.moveTowardEnemy(unit, this.reach(unit, basic), true, this.movement(unit), beforeStep));
     }
-    return { skill: basic, targets: this.targets(unit, basic) };
+    return { skill: basic, targets: unit.isAlive ? this.targets(unit, basic) : [] };
   }
 
   private allTargets(unit: Unit) { return (unit.isLeft ? this.right : this.left).filter((enemy) => enemy.isAlive); }
 
   private targets(unit: Unit, skill: SkillSpec): Unit[] {
-    const ignores = Boolean(this.mod(unit, skill.id, "ignoreFrontProtection")) || area.has(skill.effect);
-    const reachable = this.grid.enemyTargets(unit, ignores, this.reach(unit, skill)) ?? [];
+    const reachable = this.grid.enemyTargets(unit, true, this.reach(unit, skill)) ?? [];
     if (skill.effect === "turn_undead") return reachable.filter((other) => [910004, 910013, 910015].includes(other.configId)).slice(0, 3);
     if (this.mod(unit, skill.id, "prioritizeMarkedTargets")) {
       reachable.sort((a, b) => this.status(b, "Mark") - this.status(a, "Mark"));
@@ -277,37 +350,48 @@ export class AutoBattle {
     if (points) this.emit("HealReceived", { healerId: String(unit.id), heroId: String(unit.id), targetId: String(target.id), targetName: target.name, healAmount: points });
   }
 
-  private hit(unit: Unit, target: Unit, skill: SkillSpec, followup = false) {
+  private hit(unit: Unit, target: Unit, skill: SkillSpec, kind: HitKind = "action", coverOrigin = unit) {
     if (!target.isAlive) return;
     const effect = skill.effect;
     const save = savingThrows[effect];
     const damageKind = fire.has(effect) ? "fire" : cold.has(effect) ? "cold" : lightning.has(effect) ? "lightning"
       : (effect === "eldritch_blast" || skill.kind === "spell" || effect === "cleric_basic_spell") ? "spell" : "physical";
-    if (damageKind === "physical" && !followup) {
-      const protector = this.allies(target).find((ally) => ally !== target && this.status(ally, "Guard")
-        && this.grid.canReach(ally, target, 2, true)
-        && (this.reach(unit, skill) <= 1 || this.mod(ally, 80002005, "guardExtendsToRanged")));
-      if (protector) target = protector;
+    let intercepted = false;
+    if (damageKind === "physical" && kind !== "reaction" && !this.mod(unit, skill.id, "ignoreFrontProtection")) {
+      const protector = this.allies(target).find((ally) => ally !== target && this.canReact(ally)
+        && this.has(ally, 80002005) && this.status(ally, "Guard") && this.grid.canReach(ally, target, 1)
+        && (this.reach(unit, skill) <= 1 || (this.mod(ally, 80002005, "guardExtendsToRanged")
+          && this.grid.canReach(unit, ally, this.reach(unit, skill) + 1, true))));
+      if (protector) {
+        this.spendReaction(protector, `拦截对${target.name}的攻击`);
+        target = protector;
+        intercepted = true;
+      }
     }
 
-    const threatened = this.reach(unit, skill) > 1 && this.grid.enemyTargets(unit, false, 1)?.some((other) =>
+    const ranged = this.reach(unit, skill) > 1;
+    const cover = ranged && (!save || save === "dex") ? this.grid.coverBetween(coverOrigin, target) ?? 0 : 0;
+    if (cover) this.emit("CombatLog", { targetId: String(target.id), text: `${target.name}获得半掩护 · ${save ? "敏捷豁免" : "护甲"} +${cover}` });
+    const threatened = ranged && this.grid.enemyTargets(unit, false, 1)?.some((other) =>
       !this.status(other, "Stun") && !this.status(other, "Frozen"));
     const roll = this.random.integer(1, 20);
     const blind = this.status(unit, "Blind") || threatened;
     const attackRoll = blind && !save ? Math.min(roll, this.random.integer(1, 20)) : roll;
-    const bless = this.status(unit, "Bless") + (this.round <= (unit.extra.rounds ?? 0) ? unit.extra.hitDelta ?? 0 : 0);
-    const targetBless = this.status(target, "Bless") + (this.round <= (target.extra.rounds ?? 0) ? target.extra.saveDelta ?? 0 : 0);
-    const critical = !save && (attackRoll >= 20 + this.number(unit, skill.id, "critThresholdDelta")
+    const critical = !save && attackRoll !== 1 && (attackRoll >= 20 + this.number(unit, skill.id, "critThresholdDelta")
       || (Boolean(this.mod(unit, skill.id, "autoCritOnIncapacitated")) && Boolean(this.status(target, "Frozen") || this.status(target, "Stun"))));
-    const avoided = save ? roll + target.saves[save] + targetBless >= unit.spellDC
-      : !critical && (attackRoll === 1 || attackRoll + (damageKind === "physical" ? unit.hit : unit.spellAttack) + bless
+    const blessing = save ? this.buffModifier(target, "saveDelta") : this.buffModifier(unit, "hitDelta");
+    const avoided = save ? roll + target.saves[save] + blessing + cover >= unit.spellDC
+      : !critical && (attackRoll === 1 || attackRoll + (damageKind === "physical" ? unit.hit : unit.spellAttack) + blessing
         + (this.status(target, "Frost") ? this.number(unit, skill.id, "vsFrostBonusHit") : 0)
-        < target.ac + this.status(target, "Guard") - this.status(target, "Vulnerable"));
+        < target.ac + cover + this.status(target, "Guard") - this.status(target, "Vulnerable"));
     if (avoided && (!save || effect === "cleric_basic_spell" || effect === "turn_undead"
       || this.mod(target, 80001108, "evasion"))) {
       this.emit("Miss", { heroId: String(unit.id), targetId: String(target.id), targetName: target.name });
-      if (!followup && this.has(target, 80002104) && this.grid.canReach(target, unit, 1)) {
-        this.hit(target, unit, this.basic(target), true);
+      if (intercepted) this.guardCounter(target, unit);
+      else if (!save && kind !== "reaction" && this.canReact(target) && this.has(target, 80002104)
+        && this.grid.canReach(target, unit, 1)) {
+        this.spendReaction(target, "反击");
+        this.reactionAttack(target, unit);
       }
       return;
     }
@@ -329,7 +413,7 @@ export class AutoBattle {
     if (this.status(target, "Burn")) damage += addDice(skill.id, "vsBurningBonusDice");
     if (this.status(target, "Frost")) damage += addDice(skill.id, "vsFrostBonusDice");
     if (this.status(target, "Frozen")) damage += addDice(skill.id, "vsFrozenBonusDice");
-    if (followup) damage += addDice(80002109, "extraAttackBonusDice") + addDice(80004103, "extraAttackBonusDice");
+    if (kind === "extra") damage += addDice(80002109, "extraAttackBonusDice") + addDice(80004103, "extraAttackBonusDice");
     if (this.status(unit, "Rage")) damage += 2;
     if (avoided || target.resistances.has(damageKind)) damage = Math.floor(damage / 2);
     if (this.has(target, 80001108) && target.firstHit) damage = Math.floor(damage / 2);
@@ -350,8 +434,7 @@ export class AutoBattle {
     if (effect === "shadow_shot" || this.has(unit, 80005101) || this.has(unit, 80009002)) this.apply(target, "Mark", 2);
     if (effect === "barbarian_heavy_strike" || this.has(unit, 80010101)) this.apply(unit, "Rage", 2 + this.number(unit, skill.id, "rageDurationDelta"));
     if (!target.isAlive) this.heal(unit, unit, addDice(skill.id, "onKillHealDice"));
-    if (!followup && target.isAlive && this.status(target, "Guard") && this.has(target, 80002105)
-      && this.grid.canReach(target, unit, 1)) this.hit(target, unit, this.basic(target), true);
+    if (intercepted) this.guardCounter(target, unit);
   }
 
   private damage(source: Unit, target: Unit, amount: number, skill?: SkillSpec, critical = false) {
@@ -364,6 +447,14 @@ export class AutoBattle {
     if (!target.hp && target.isAlive) {
       target.isAlive = false;
       this.emit("HeroDied", { heroId: String(target.id), heroName: target.name });
+      this.endConcentration(target, "倒下");
+    } else if (amount > 0 && target.concentration) {
+      const dc = Math.max(10, Math.floor(amount / 2));
+      const roll = this.random.integer(1, 20);
+      const total = roll + target.saves.con + this.buffModifier(target, "saveDelta");
+      const text = `体质豁免 ${total} / DC ${dc}`;
+      if (total < dc) this.endConcentration(target, text);
+      else this.emit("CombatLog", { heroId: String(target.id), text: `${target.name}维持专注 · ${text}` });
     }
     if (target.configId === 910006 && target.isAlive) {
       const phase = target.hp / target.maxHp <= 0.4 ? 3 : target.hp / target.maxHp <= 0.7 ? 2 : 1;
@@ -379,6 +470,8 @@ export class AutoBattle {
     this.emit("TurnStarted", { heroId: String(unit.id), heroName: unit.name, round: this.round });
     ++unit.turnCount;
     unit.firstHit = true;
+    unit.reactionReady = true;
+    unit.conditions.delete("Guard");
     if (this.status(unit, "Burn")) this.damage(unit, unit, this.status(unit, "Burn"));
     if (!unit.isAlive || this.status(unit, "Stun") || this.status(unit, "Frozen")) {
       this.emit("TurnSkipped", { heroId: String(unit.id), heroName: unit.name, reason: "无法行动" });
@@ -412,14 +505,17 @@ export class AutoBattle {
       } else if (protects.has(skill.effect)) {
         this.apply(unit, "Guard", 2, 2);
       } else if (skill.effect === "sanctuary_prayer") {
+        this.endConcentration(unit, "开始新的专注");
+        unit.concentration = { skill, expires: this.round + 3, targets: new Set(targets.map((target) => target.id)) };
+        this.emit("CombatLog", { heroId: String(unit.id), text: `${unit.name}开始专注 · ${skill.name}` });
         for (const target of targets) {
-          this.apply(target, "Bless", 2);
+          this.emit("BuffAdded", { targetId: String(target.id), targetName: target.name, buffName: "祝福" });
           target.tempHp = Math.max(target.tempHp, this.number(unit, skill.id, "blessTempHpFlat") + (this.has(unit, 80006103) ? 3 : 0));
         }
       } else {
         for (const target of targets) {
           if (!unit.isAlive) break;
-          this.hit(unit, target, skill);
+          this.hit(unit, target, skill, "action", area.has(skill.effect) ? targets[0] : unit);
         }
         if (unit.isAlive && (skill.skillType === 1 || skill.effect === "shadow_combo")) {
           const extra = Number(unit.classMods.gridBasicAttackBonus ?? 0) > 0
@@ -427,7 +523,7 @@ export class AutoBattle {
           if (extra) {
             const basic = this.basic(unit);
             const target = this.targets(unit, basic)[0];
-            if (target) this.hit(unit, target, basic, true);
+            if (target) this.hit(unit, target, basic, "extra");
           }
         }
       }
@@ -455,7 +551,13 @@ export class AutoBattle {
       while (this.order.length && !this.order[0].isAlive) this.order.shift();
       if (!this.order.length) {
         if (this.round >= 36) this.result = { winner: "draw", reason: "达到战斗回合上限" };
-        else { ++this.round; this.fillInitiative(); }
+        else {
+          ++this.round;
+          for (const unit of [...this.left, ...this.right]) {
+            if (unit.concentration && unit.concentration.expires <= this.round) this.endConcentration(unit, "持续时间结束");
+          }
+          this.fillInitiative();
+        }
       }
       if (!this.result) {
         this.elapsed += 80;
@@ -470,6 +572,11 @@ export class AutoBattle {
   snapshot(): BattleSnapshot {
     const unitState = (unit: Unit): UnitState => {
       const heroClass = classes[unit.classId];
+      const blessing = this.blessingDuration(unit);
+      const buffs = [...unit.conditions].filter(([, value]) => value.until > this.round).map(([key, value]) => ({
+        buffId: Object.keys(statusNames).indexOf(key) + 1, name: statusNames[key], duration: value.until - this.round, stackCount: value.power,
+      }));
+      if (blessing) buffs.push({ buffId: BLESS_BUFF_ID, name: "祝福", duration: blessing, stackCount: 1 });
       return {
         id: String(unit.id), configId: unit.configId, name: unit.name, team: unit.isLeft ? "left" : "right",
         position: unit.slot ?? 0, gridPosition: this.grid.position(unit), gridMovement: this.movement(unit),
@@ -484,11 +591,9 @@ export class AutoBattle {
         ac: unit.ac + this.status(unit, "Guard"), hit: unit.hit, spellDC: unit.spellDC,
         saveCon: unit.saves.con, saveDex: unit.saves.dex, saveWis: unit.saves.wis,
         energy: 0, maxEnergy: 100, ultimateCharges: 0, ultimateChargesMax: 0,
-        isAlive: unit.isAlive, isChanting: false, pendingSkillName: null, isConcentrating: false,
-        concentrationSkillId: null, concentrationSkillName: null,
-        buffs: [...unit.conditions].filter(([, value]) => value.until > this.round).map(([key, value]) => ({
-          buffId: Object.keys(statusNames).indexOf(key) + 1, name: statusNames[key], duration: value.until - this.round, stackCount: value.power,
-        })),
+        isAlive: unit.isAlive, isChanting: false, pendingSkillName: null, isConcentrating: Boolean(unit.concentration),
+        concentrationSkillId: unit.concentration?.skill.id ?? null, concentrationSkillName: unit.concentration?.skill.name ?? null,
+        buffs,
         actionBar: 0, actionBarMax: 1, ultimateReady: false, ultimateSkillName: "",
       };
     };
