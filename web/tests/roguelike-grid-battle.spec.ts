@@ -9,6 +9,29 @@ function snapshot(page: Page) {
   });
 }
 
+test("the second-floor regular encounter ends after the first group", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/?seed=117");
+  const enter = async (id: number) => {
+    await page.locator(`.grid-room-door[data-node-id="${id}"]`).click();
+    await page.locator("[data-enter-door]").click();
+    await expect.poll(async () => (await snapshot(page)).currentNodeId).toBe(id);
+  };
+  await enter(1003);
+  await enter(1005);
+  await page.getByRole("button", { name: "下楼", exact: true }).click();
+  await page.getByRole("dialog", { name: "楼梯" }).getByRole("button", { name: "下楼", exact: true }).click();
+  await enter(2004);
+  const { battleSnapshot } = await snapshot(page);
+  expect(battleSnapshot?.rightTeam).toHaveLength(4);
+  expect(battleSnapshot?.reserveRemaining).toBe(0);
+  await page.getByRole("button", { name: "开始自动战斗" }).click();
+  await page.getByRole("button", { name: "跳到结算" }).click();
+  const result = page.getByRole("dialog", { name: "战斗结算" });
+  await expect(result.getByRole("status")).toHaveText(/我方获胜 · 第 3 轮/);
+  await expect(result).not.toContainText("敌方增援进场");
+});
+
 for (const encounter of [
   { key: "furnace", title: "熔炉回廊", priority: "喷灰蜥", portraits: [910017, 910018], skill: "喷灰吐息" },
   { key: "rift", title: "裂隙观测室", priority: "雷针构装", portraits: [910019], skill: "传导电弧" },

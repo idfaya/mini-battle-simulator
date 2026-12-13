@@ -220,13 +220,13 @@ function route(snapshot, predicate) {
   return [];
 }
 
-test("seed 23 can clear both optional encounters and finish all three chapters", async () => {
+test("seed 16 clears both optional encounters and keeps reinforcements for bosses only", async () => {
   const { NativeExpedition } = await loadEngine();
   const engine = new NativeExpedition();
-  await engine.startRun({ seed: 23, chapterId: 101, interactiveDeployment: true });
+  await engine.startRun({ seed: 16, chapterId: 101, interactiveDeployment: true });
   const chapters = new Set();
   const branches = new Map([
-    [102, { id: 2007, theme: "furnace", hint: "门后有撞铁声和灼热气流", target: 910018 }],
+    [102, { id: 2009, theme: "furnace", hint: "门后有撞铁声和灼热气流", target: 910018 }],
     [103, { id: 2008, theme: "rift", hint: "门后传来跳跃的电弧声", target: 910019 }],
   ]);
   const clearedBranches = [];
@@ -259,6 +259,13 @@ test("seed 23 can clear both optional encounters and finish all three chapters",
       assert.equal((await engine.chooseReward(1)).accepted, true);
     } else if (run.phase === "battle") {
       const room = run.map.nodes.find((node) => node.current);
+      const boss = room.nodeType === "boss";
+      if (boss) {
+        assert.equal(run.battleSnapshot.rightTeam.length, 2);
+        assert.ok(run.battleSnapshot.reserveRemaining > 0);
+      } else {
+        assert.equal(run.battleSnapshot.reserveRemaining, 0);
+      }
       const branch = branches.get(run.chapterId);
       if (room.roomTheme) {
         assert.equal(room.roomTheme, branch.theme);
@@ -269,12 +276,15 @@ test("seed 23 can clear both optional encounters and finish all three chapters",
       const preview = engine.previewRunGridBattle(deployment);
       assert.deepEqual(engine.previewRunGridBattle(deployment), preview);
       assert.deepEqual(engine.deployRunGridBattle(deployment), preview.initial);
+      let reinforcement = false;
       for (let tick = 0; tick < 500; ++tick) {
         const frame = engine.tickRunGridBattle();
+        reinforcement ||= frame.events.some((event) => event.type === "CombatLog" && event.payload.text === "敌方增援进场");
         if (frame.snapshot.result) break;
       }
       const settled = await engine.getRunSnapshot();
       assert.notEqual(settled.phase, "battle");
+      assert.equal(reinforcement, boss);
       if (room.roomTheme) {
         assert.equal(settled.lastBattleSummary.won, true);
         assert.ok(settled.lastBattleSummary.earnedGold > 0 && settled.lastBattleSummary.expReward > 0);

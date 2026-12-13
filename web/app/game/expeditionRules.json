@@ -805,7 +805,7 @@
       "refreshOnClear": true,
       "refreshTurns": 0,
       "spawnOrder": "back_first_then_front",
-      "waveCountMax": 2,
+      "waveCountMax": 1,
       "waveCountMin": 1,
       "waveGroupPoolId": 401002,
       "winRule": "reserve_empty_and_board_clear"
@@ -830,8 +830,8 @@
       "refreshOnClear": true,
       "refreshTurns": 0,
       "spawnOrder": "back_first_then_front",
-      "waveCountMax": 2,
-      "waveCountMin": 2,
+      "waveCountMax": 1,
+      "waveCountMin": 1,
       "waveGroupPoolId": 401003,
       "winRule": "reserve_empty_and_board_clear"
     },
@@ -851,7 +851,7 @@
       "refreshOnClear": true,
       "refreshTurns": 0,
       "spawnOrder": "back_first_then_front",
-      "waveCountMax": 2,
+      "waveCountMax": 1,
       "waveCountMin": 1,
       "waveGroupPoolId": 401004,
       "winRule": "reserve_empty_and_board_clear"
@@ -974,7 +974,7 @@
       "refreshOnClear": true,
       "refreshTurns": 0,
       "spawnOrder": "back_first_then_front",
-      "waveCountMax": 2,
+      "waveCountMax": 1,
       "waveCountMin": 1,
       "waveGroupPoolId": 401002,
       "winRule": "reserve_empty_and_board_clear"
@@ -1045,8 +1045,8 @@
       "refreshOnClear": true,
       "refreshTurns": 0,
       "spawnOrder": "back_first_then_front",
-      "waveCountMax": 2,
-      "waveCountMin": 2,
+      "waveCountMax": 1,
+      "waveCountMin": 1,
       "waveGroupPoolId": 402003,
       "winRule": "reserve_empty_and_board_clear"
     },
@@ -1164,7 +1164,7 @@
       "refreshOnClear": true,
       "refreshTurns": 0,
       "spawnOrder": "back_first_then_front",
-      "waveCountMax": 2,
+      "waveCountMax": 1,
       "waveCountMin": 1,
       "waveGroupPoolId": 403002,
       "winRule": "reserve_empty_and_board_clear"
@@ -1189,8 +1189,8 @@
       "refreshOnClear": true,
       "refreshTurns": 0,
       "spawnOrder": "back_first_then_front",
-      "waveCountMax": 2,
-      "waveCountMin": 2,
+      "waveCountMax": 1,
+      "waveCountMin": 1,
       "waveGroupPoolId": 403003,
       "winRule": "reserve_empty_and_board_clear"
     },
@@ -1364,8 +1364,7 @@
       "refreshTurns": 0,
       "spawnOrder": "back_first_then_front",
       "waveGroupIds": [
-        101101,
-        201101
+        101101
       ],
       "winRule": "reserve_empty_and_board_clear"
     },
@@ -1380,8 +1379,7 @@
       "refreshTurns": 0,
       "spawnOrder": "back_first_then_front",
       "waveGroupIds": [
-        101102,
-        201102
+        101102
       ],
       "winRule": "reserve_empty_and_board_clear"
     },
@@ -5196,6 +5194,15 @@
       "name": "Boss 1 Front 1 Back Soft",
       "requireBoss": true,
       "waveUnitCap": 4
+    },
+    "601204": {
+      "backSlots": 1,
+      "code": "boss_prelude_pair",
+      "frontSlots": 1,
+      "id": 601204,
+      "maxSameEnemy": 1,
+      "name": "首领战前哨双人组",
+      "waveUnitCap": 2
     }
   },
   "goods": {
@@ -5430,14 +5437,12 @@
     },
     "101201": {
       "back": [
-        910008,
-        910009
+        910008
       ],
       "code": "frozen_gate_opening",
       "elite": [],
       "front": [
-        910002,
-        910001
+        910002
       ],
       "guards": [],
       "id": 101201,
@@ -6372,6 +6377,10 @@
     "402201": {
       "entries": [
         {
+          "templateId": 502209,
+          "weight": 100
+        },
+        {
           "templateId": 502201,
           "weight": 100
         }
@@ -6445,6 +6454,10 @@
     },
     "403201": {
       "entries": [
+        {
+          "templateId": 503209,
+          "weight": 100
+        },
         {
           "templateId": 503201,
           "weight": 100
@@ -6553,7 +6566,7 @@
     "501109": {
       "backPoolId": 701005,
       "code": "boss_wave_prelude_soft",
-      "formationProfileId": 601101,
+      "formationProfileId": 601204,
       "frontPoolId": 701009,
       "id": 501109,
       "name": "Boss 前置缓压波次"
@@ -6658,6 +6671,14 @@
       "name": "Act2 Boss 波次",
       "reinforcePoolId": 702205
     },
+    "502209": {
+      "backPoolId": 702205,
+      "code": "act2_boss_prelude",
+      "formationProfileId": 601204,
+      "frontPoolId": 702204,
+      "id": 502209,
+      "name": "第2章首领前哨"
+    },
     "503001": {
       "backPoolId": 703002,
       "code": "act3_normal_wave_early",
@@ -6719,6 +6740,14 @@
       "mustIncludeBoss": true,
       "name": "Act3 Boss 波次",
       "reinforcePoolId": 703203
+    },
+    "503209": {
+      "backPoolId": 703203,
+      "code": "act3_boss_prelude",
+      "formationProfileId": 601204,
+      "frontPoolId": 703202,
+      "id": 503209,
+      "name": "第3章首领前哨"
     }
   }
 }
