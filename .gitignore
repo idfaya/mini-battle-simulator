@@ -17,3 +17,6 @@ out.txt
 .dbg/
 .trae/
 debug-mobile-battle-speed.md
+
+# Generated native mini-game packages
+web/dist-minigame/

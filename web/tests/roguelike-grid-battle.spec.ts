@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "playwright/test";
 import { expectOneScreen } from "./helpers/portrait-viewport";
-import type { LuaBattleHost } from "../app/lua/LuaBattleHost";
+import type { ExpeditionEngine } from "../app/game/expeditionEngine";
 
 function snapshot(page: Page) {
   return page.evaluate(() => {
-    const host = (window as typeof window & { __miniBattleHost: LuaBattleHost }).__miniBattleHost;
+    const host = (window as typeof window & { __miniBattleHost: ExpeditionEngine }).__miniBattleHost;
     return host.getRunSnapshot();
   });
 }
@@ -260,4 +260,81 @@ test("the skeleton watch has a defended front and a playable flank", async ({ br
   }
   expect(layouts[0]).toEqual(layouts[1]);
   expect(forecasts[0]).not.toEqual(forecasts[1]);
+});
+
+test("the shadow altar reveals its healer and supports a flanking deployment", async ({ browser }) => {
+  test.setTimeout(100_000);
+  const page = await browser.newPage({ viewport: { width: 320, height: 680 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto("/?seed=53");
+    const enter = async (id: number, hint?: string) => {
+      const door = page.locator(`.grid-room-door[data-node-id="${id}"]`);
+      if (hint) await expect(door).toHaveAccessibleName(new RegExp(hint));
+      await door.tap();
+      if (hint) await expect(page.locator(".expedition-door-guidance")).toHaveText(hint);
+      await page.locator("[data-enter-door]").tap();
+    };
+    const passEvent = async () => {
+      const event = page.locator("dialog[open]");
+      await event.getByRole("button", { name: /零风险/ }).first().tap();
+      await event.locator(".run-stage-modal__actions button").first().tap();
+    };
+    const descend = async () => {
+      await page.getByRole("button", { name: "下楼", exact: true }).tap();
+      await page.getByRole("dialog", { name: "楼梯" }).getByRole("button", { name: "下楼", exact: true }).tap();
+    };
+    const fight = async () => {
+      await page.getByRole("button", { name: "开始自动战斗" }).tap();
+      await page.getByRole("button", { name: "跳到结算" }).tap();
+      const result = page.getByRole("dialog", { name: "战斗结算" });
+      await expect(result.getByRole("status")).toHaveText(/我方获胜/, { timeout: 35_000 });
+      return result;
+    };
+    await enter(1002);
+    await passEvent();
+    await enter(1003);
+    await descend();
+    await enter(2002);
+    await passEvent();
+    await enter(2004);
+    await enter(2005);
+    const watchResult = await fight();
+    await watchResult.getByRole("button", { name: "选择专长" }).tap();
+    const upgrade = page.getByRole("dialog", { name: "队伍升级" });
+    await expect(upgrade).toBeVisible();
+    for (let index = 0; index < 5 && (await snapshot(page)).rewardState?.kind === "feat_levelup"; index += 1) {
+      await upgrade.getByRole("button", { name: "跳过本次升级" }).tap();
+    }
+    await enter(2008);
+    await descend();
+    await enter(3009);
+    await passEvent();
+    await enter(3010, "门后传来低声祷告");
+
+    const battlefield = page.getByRole("group", { name: "战斗房间" });
+    const start = page.getByRole("button", { name: "开始自动战斗" });
+    await expect(page.getByRole("heading", { name: "暗影祭坛" })).toBeVisible();
+    await expect(page.locator("[data-action-banner]")).toHaveText("绕石柱，先压制治疗祭司");
+    await expectOneScreen(page, battlefield, start);
+    await expect(battlefield.locator(".grid-room-door")).toHaveCount(1);
+    const altar = await snapshot(page);
+    expect(altar.battleSnapshot!.gridWalls).toEqual([{ x: 3, y: 3 }, { x: 6, y: 3 }]);
+    const healer = battlefield.getByRole("button", { name: /暗影祭司.*优先目标/ });
+    await expect(healer).toHaveAttribute("data-tactical-target", "");
+    expect(altar.battleSnapshot!.rightTeam.find((unit) => unit.name === "暗影祭司")?.gridMovement).toBe(0);
+
+    const preview = page.getByRole("button", { name: "预演首轮" });
+    await preview.tap();
+    const rally = await page.locator("[data-opening] li").allTextContents();
+    await page.locator('[data-preset="flank"]').tap();
+    await preview.tap();
+    const flank = await page.locator("[data-opening] li").allTextContents();
+    expect(rally.length).toBeGreaterThan(0);
+    expect(flank).not.toEqual(rally);
+    await page.locator('[data-preset="rally"]').tap();
+    const result = await fight();
+    await expect(result).toContainText(/暗影祭司施放「(?:祝福术|治愈真言)」/);
+  } finally {
+    await page.close();
+  }
 });

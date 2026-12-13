@@ -1,4 +1,5 @@
 import * as fengari from "fengari";
+import type { ExpeditionEngine } from "../game/expeditionEngine";
 import type { BattleCommand, BattleEvent, BattleSnapshot, GridPoint } from "../types/battle";
 import type { RunActionResponse, RunBattleSettlement, RunLiteSnapshot, RunSnapshot } from "../types/roguelike";
 import { normalizeEvent } from "./eventBridge";
@@ -23,7 +24,13 @@ type LuaManifest = {
   modules: Array<{ path: string; moduleName: string }>;
 };
 
-export class LuaBattleHost {
+async function readWebSource(path: string) {
+  const response = await fetch(assetUrl(`lua/project/${path}`), { cache: "no-store" });
+  if (!response.ok) throw new Error(`无法载入 Lua 资源 ${path} (${response.status})`);
+  return response.text();
+}
+
+export class LuaBattleHost implements ExpeditionEngine {
   private L: lua.State;
 
   private static readLuaString(value: unknown): string {
@@ -36,9 +43,9 @@ export class LuaBattleHost {
     return to_jsstring(value as Parameters<typeof to_jsstring>[0]);
   }
 
-  static async create(): Promise<LuaBattleHost> {
+  static async create(readSource = readWebSource): Promise<LuaBattleHost> {
     const host = new LuaBattleHost();
-    await host.bootstrap();
+    await host.bootstrap(readSource);
     return host;
   }
 
@@ -47,22 +54,16 @@ export class LuaBattleHost {
     lualib.luaL_openlibs(this.L);
   }
 
-  private async bootstrap() {
-    const manifest = (await fetch(assetUrl("lua/project/manifest.json"), { cache: "no-store" }).then(
-      (res) => res.json(),
-    )) as LuaManifest;
+  private async bootstrap(readSource: (path: string) => string | Promise<string>) {
+    const manifest = JSON.parse(await readSource("manifest.json")) as LuaManifest;
     await Promise.all(
       manifest.modules.map(async (module) => {
-        const source = await fetch(assetUrl(`lua/project/${module.path}`), {
-          cache: "no-store",
-        }).then((res) => res.text());
+        const source = await readSource(module.path);
         this.preloadModule(module.moduleName, source);
       }),
     );
 
-    const entrySource = await fetch(assetUrl(`lua/project/${manifest.entry}`), {
-      cache: "no-store",
-    }).then((res) => res.text());
+    const entrySource = await readSource(manifest.entry);
     this.runChunk(entrySource, manifest.entry);
   }
 

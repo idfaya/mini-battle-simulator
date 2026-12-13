@@ -1,10 +1,9 @@
 import type { GridPoint, RoomSide } from "../types/battle";
+import { GRID_WIDTH as gridWidth, GRID_HEIGHT as gridHeight } from "../game/grid";
 
 export const roomSides = { north: "北", east: "东", south: "南", west: "西" } as const;
 export type { RoomSide } from "../types/battle";
 
-const gridWidth = 8;
-const gridHeight = 6;
 export const gridPoints = Array.from({ length: gridWidth * gridHeight }, (_, index) => ({
   x: index % gridWidth + 1,
   y: Math.floor(index / gridWidth) + 1,

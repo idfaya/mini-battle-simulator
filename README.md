@@ -1,13 +1,13 @@
 # Mini Battle Simulator
 
-D&D 5e 风格的小队自动战斗 + Roguelike 原型。核心逻辑为 **Lua**（Unity/ToLua 与 CLI 共用），**Web** 通过 Fengari 在浏览器中运行同一套 Lua，用于可视化与 E2E 验证。
+D&D 5e 风格的小队自动战斗与 Roguelike 游戏。Web、微信与抖音小游戏共用 TypeScript 远征引擎。Lua 运行时供 Unity/ToLua、CLI 和开发对照使用。
 
 ## 特性概览
 
 - **战斗核心**：基于 Lua 的回合制战斗引擎，遵循 D&D 5e 风格规则。
 - **技能系统**：包含主动技能、被动技能、职业构筑和时间轴效果。
 - **Roguelike 系统**：包含 Run 生命周期、地牢生成、事件、遭遇战、Feat 成长。
-- **Web 前端**：基于 Vite + TypeScript + Fengari，用浏览器直接运行同一套 Lua 逻辑。
+- **Web 前端**：Vite + TypeScript。正式构建包含地牢远征与单场战斗。
 - **测试链路**：Lua 回归脚本位于 `bin/`，Web 端到端测试使用 Playwright。
 
 ## 架构概览
@@ -22,7 +22,7 @@ core/ + modules/           战斗核心、属性、Buff、5e 规则、技能运�
 skills/                    主动技能、被动、时间轴、效果注册
 roguelike/                 Run 生命周期、地图、事件、遭遇、成长
 bin/                       Lua 回归脚本
-web/                       Vite + TypeScript + Fengari + Playwright
+web/                       Web、TypeScript 引擎、小游戏与 Playwright
 design/                    策划设计文档
 docs/                      程序实现文档
 ```
@@ -61,7 +61,8 @@ npm run dev:full    # export:lua + Vite 开发服
 浏览器打开开发服地址。URL 参数示例：
 
 - 默认：Roguelike 第一章。遭遇进入 8×6 战场，布阵后自动结算
-- `?mode=battle-debug`：旧阵型与技能调试入口
+- `?mode=battle-debug`：开发服的旧阵型与技能调试入口
+- `?engine=lua`：开发服的 Lua 规则对照入口，可与单场战斗参数组合
 - `?mode=single-battle`、`?mode=auto-battle`：断墙伏击，四人小队在 8×6 战场布阵后自动交战
 
 ### Lua CLI
@@ -78,13 +79,15 @@ lua bin/test_roguelike_room_one_shot.lua
 
 ## 开发工作流
 
-### Lua 改动后刷新 Web 镜像
+### 刷新开发对照用的 Lua 镜像
 
 ```bash
 cd web && npm run export:lua
 ```
 
 会将 `core/`、`modules/`、`config/`、`skills/`、`roguelike/` 等同步到 `web/public/lua/project/`。**不要手改生成目录。**
+
+`npm run build` 从 TypeScript 源码生成可发布的 Web 静态文件。微信和抖音的构建命令见 [小游戏文档](web/minigame/README.md)。
 
 ### 完整 Web 回归
 

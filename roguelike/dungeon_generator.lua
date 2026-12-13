@@ -1,5 +1,6 @@
 local Floors = require("config.tables.floors")
 local RunEventConfig = require("config.roguelike.run_event_config")
+local ShadowAltar = require("config.roguelike.shadow_altar")
 local SkeletonWatch = require("config.roguelike.skeleton_watch")
 local Rng = require("roguelike.rng")
 
@@ -20,6 +21,7 @@ local Rng = require("roguelike.rng")
 ---@field battlePoolId integer|nil
 ---@field battleId integer|nil
 ---@field skeletonWatch { east: boolean, south: boolean }|nil
+---@field altarEntrySide string|nil
 ---@field eventId integer|nil
 ---@field shopId integer|nil
 ---@field campId integer|nil
@@ -422,6 +424,21 @@ local function placeSkeletonWatch(rooms, startRoomId, floorDepth, roomCount)
     end
 end
 
+local function placeShadowAltar(rooms, floorDepth, roomCount)
+    for index = 1, roomCount do
+        local room = rooms[makeRoomId(floorDepth, index)]
+        if room.roomType == "battle_normal" and #room.neighbors == 1 then
+            local neighbor = rooms[room.neighbors[1]]
+            room.payload.battleId = ShadowAltar.battleId
+            room.payload.altarEntrySide = neighbor.gridX > room.gridX and "east"
+                or neighbor.gridX < room.gridX and "west"
+                or neighbor.gridY > room.gridY and "south" or "north"
+            room.title = ShadowAltar.title
+            return
+        end
+    end
+end
+
 ---Generate one floor; returns FloorState or nil, err.
 ---@param seed integer
 ---@param floorDepth integer       -- 1..N within dungeon (or HIDDEN_FLOOR_DEPTH for hidden)
@@ -569,6 +586,8 @@ function DungeonGenerator.GenerateFloor(seed, floorDepth, chapterId, template, o
                 local startRoomId = makeRoomId(floorDepth, startCellIdx)
                 if chapterId == 101 and floorDepth == 2 then
                     placeSkeletonWatch(rooms, startRoomId, floorDepth, #cells)
+                elseif chapterId == 101 and floorDepth == 3 then
+                    placeShadowAltar(rooms, floorDepth, #cells)
                 end
                 local downStairRoomId = downStairIdx and makeRoomId(floorDepth, downStairIdx) or nil
                 local upStairRoomId = (hasUpStair and upStairIdx) and makeRoomId(floorDepth, upStairIdx) or nil

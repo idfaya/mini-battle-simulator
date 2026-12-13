@@ -1,4 +1,7 @@
-import { LuaBattleHost } from "./lua/LuaBattleHost";
+import type { LuaBattleHost } from "./lua/LuaBattleHost";
+import type { ExpeditionEngine } from "./game/expeditionEngine";
+import { NativeExpedition } from "./game/nativeExpedition";
+import { flankDeployment } from "./game/grid";
 import { CanvasRenderer } from "./render/CanvasRenderer";
 import { BattleStore } from "./state/battleStore";
 import { RunStore } from "./state/runStore";
@@ -16,9 +19,13 @@ export type AppHandle = {
 };
 
 export async function bootstrapApp(container: HTMLElement): Promise<AppHandle> {
-  const mode = new URLSearchParams(window.location.search).get("mode");
-  if (mode && ["auto-battle", "battle", "single-battle", "single"].includes(mode)) {
-    return bootstrapGridBattle(container);
+  const params = new URLSearchParams(window.location.search);
+  const mode = params.get("mode");
+  const standaloneBattleMode = import.meta.env.DEV && mode === "battle-debug";
+  const useLegacy = import.meta.env.DEV && (standaloneBattleMode || params.get("engine") === "lua");
+  if (mode && (["auto-battle", "battle", "single-battle", "single"].includes(mode)
+    || (mode === "battle-debug" && !standaloneBattleMode))) {
+    return bootstrapGridBattle(container, useLegacy);
   }
 
   const shell = document.createElement("div");
@@ -38,24 +45,22 @@ export async function bootstrapApp(container: HTMLElement): Promise<AppHandle> {
   shell.append(stage, panelHost);
   container.replaceChildren(shell);
 
-  const host = await LuaBattleHost.create();
-  const renderer = new CanvasRenderer();
+  const legacyHost = useLegacy ? await (await import("./lua/loadLegacyBattleHost")).loadLegacyBattleHost() : undefined;
+  const host = legacyHost ?? new NativeExpedition();
+  const renderer = standaloneBattleMode ? new CanvasRenderer() : undefined;
   if (typeof window !== "undefined") {
     (
       window as typeof window & {
-        __miniBattleHost?: LuaBattleHost;
+        __miniBattleHost?: ExpeditionEngine;
         __miniBattleRenderer?: CanvasRenderer;
       }
     ).__miniBattleHost = host;
     (window as typeof window & { __miniBattleRenderer?: CanvasRenderer }).__miniBattleRenderer = renderer;
   }
-  const battleStore = new BattleStore();
   const runStore = new RunStore();
-  const params = new URLSearchParams(window.location.search);
-  const standaloneBattleMode = mode === "battle-debug";
 
   diagnostics.remove();
-  stage.append(renderer.canvas);
+  stage.append(renderer?.canvas ?? document.createElement("canvas"));
 
   const cleanupCallbacks: Array<() => void> = [];
   let cleanedUp = false;
@@ -129,12 +134,12 @@ export async function bootstrapApp(container: HTMLElement): Promise<AppHandle> {
   });
 
   try {
-    if (standaloneBattleMode) {
+    if (standaloneBattleMode && legacyHost && renderer) {
       await bootstrapStandaloneBattle(
-        host,
+        legacyHost,
         renderer,
         panelHost,
-        battleStore,
+        new BattleStore(),
         shell,
         scheduleMobileBattleStageSync,
         registerCleanup,
@@ -157,6 +162,7 @@ export async function bootstrapApp(container: HTMLElement): Promise<AppHandle> {
       registerCleanup,
       isActive,
       params,
+      legacyHost,
     );
     return { cleanup };
   } catch (error) {
@@ -333,7 +339,7 @@ async function bootstrapStandaloneBattle(
 
 async function bootstrapRunMode(
   container: HTMLElement,
-  host: LuaBattleHost,
+  host: ExpeditionEngine,
   panelHost: HTMLDivElement,
   stage: HTMLDivElement,
   runStore: RunStore,
@@ -341,6 +347,7 @@ async function bootstrapRunMode(
   registerCleanup: (callback: () => void) => void,
   isActive: () => boolean,
   params: URLSearchParams,
+  legacyHost?: LuaBattleHost,
 ) {
   const pinnedRunSeed = Number(params.get("seed"));
   const hasPinnedRunSeed = Number.isFinite(pinnedRunSeed) && pinnedRunSeed > 0;
@@ -382,10 +389,7 @@ async function bootstrapRunMode(
       return unit.gridPosition;
     });
     const entrySide = snapshot.roomEntrySide;
-    const vertical = entrySide === "north" || entrySide === "south";
-    const flank = rally.map((position, index) => vertical
-      ? { x: [2, 7, 1, 8][index], y: position.y }
-      : { x: position.x, y: [2, 5, 1, 6][index] });
+    const flank = flankDeployment(rally, entrySide ?? "west");
     const node = snapshot.map?.nodes.find((entry) => entry.id === snapshot.currentNodeId);
     const walls = Array.isArray(initial.gridWalls) ? initial.gridWalls : [];
     if (node) {
@@ -399,6 +403,8 @@ async function bootstrapRunMode(
     encounter = mountGridBattle(encounterHost, {
       title: node?.title ?? "地牢遭遇",
       tacticalBrief: node?.tacticalBrief,
+      tacticalTargetId: node?.tacticalTargetId,
+      stepMs: legacyHost ? undefined : 250,
       doors: [...roomConnections(node, snapshot.map?.nodes ?? []).keys()],
       entrySide,
       useMapOrientation: true,
@@ -460,11 +466,11 @@ async function bootstrapRunMode(
       syncRunSnapshot(await host.getRunSnapshot());
     },
     onPromoteBenchHero: async (benchRosterId) => {
-      await host.promoteBenchHero(benchRosterId);
+      await legacyHost?.promoteBenchHero(benchRosterId);
       syncRunSnapshot(await host.getRunSnapshot());
     },
     onSwapBenchWithTeam: async (benchRosterId, teamRosterId) => {
-      await host.swapBenchWithTeam(benchRosterId, teamRosterId);
+      await legacyHost?.swapBenchWithTeam(benchRosterId, teamRosterId);
       syncRunSnapshot(await host.getRunSnapshot());
     },
     onCampChoose: async (actionId) => {
@@ -483,7 +489,7 @@ async function bootstrapRunMode(
       if (!hasPinnedRunSeed) {
         runSeed = allocateRunSeed();
       }
-      const restarted = await host.restartRun(runConfig());
+      const restarted = await host.startRun(runConfig());
       runStore.clearLogs();
       runControls.roomView = null;
       runControls.encounterTerrain.clear();

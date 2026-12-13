@@ -104,6 +104,7 @@ function RoguelikeBattleResolver.ResolveNodeBattle(runState, node)
         end
         battle = cloneTable(battle)
         battle.skeletonWatch = node.skeletonWatch
+        battle.altarEntrySide = node.altarEntrySide
         return battle, cloneTable(battleProfile)
     end
 

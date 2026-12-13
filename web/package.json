@@ -7,11 +7,13 @@
     "export:lua": "node ../tools/export_web_lua.mjs",
     "dev": "vite",
     "dev:full": "npm run export:lua && vite",
-    "build": "npm run export:lua && vite build",
+    "build": "vite build",
     "preview": "vite preview",
     "test:playwright": "node scripts/run-playwright.mjs",
     "test:playwright:scripts": "node --test scripts/resolve-playwright-browsers.test.mjs",
-    "install:playwright": "playwright install chromium"
+    "install:playwright": "playwright install chromium",
+    "build:minigame": "tsc -p minigame/tsconfig.json && node minigame/build.mjs",
+    "test:minigame": "npm run build:minigame && node --test minigame/*.test.mjs"
   },
   "dependencies": {
     "fengari": "^0.1.4"

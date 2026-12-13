@@ -1,0 +1,6522 @@
+{
+  "battlePools": {
+    "101001": {
+      "chapterId": 101,
+      "entries": [
+        {
+          "battleTemplateId": 201001,
+          "weight": 100
+        }
+      ],
+      "id": 101001,
+      "kind": "normal"
+    },
+    "101002": {
+      "chapterId": 101,
+      "entries": [
+        {
+          "battleTemplateId": 201001,
+          "weight": 55
+        },
+        {
+          "battleTemplateId": 201002,
+          "weight": 45
+        }
+      ],
+      "id": 101002,
+      "kind": "normal"
+    },
+    "101003": {
+      "chapterId": 101,
+      "entries": [
+        {
+          "battleTemplateId": 201003,
+          "weight": 100
+        }
+      ],
+      "id": 101003,
+      "kind": "normal"
+    },
+    "101004": {
+      "chapterId": 101,
+      "entries": [
+        {
+          "battleTemplateId": 201004,
+          "weight": 100
+        }
+      ],
+      "id": 101004,
+      "kind": "normal"
+    },
+    "101101": {
+      "chapterId": 101,
+      "entries": [
+        {
+          "battleTemplateId": 201101,
+          "weight": 45
+        },
+        {
+          "battleTemplateId": 201102,
+          "weight": 55
+        }
+      ],
+      "id": 101101,
+      "kind": "elite"
+    },
+    "101102": {
+      "chapterId": 101,
+      "entries": [
+        {
+          "battleTemplateId": 201101,
+          "weight": 20
+        },
+        {
+          "battleTemplateId": 201102,
+          "weight": 80
+        }
+      ],
+      "id": 101102,
+      "kind": "elite"
+    },
+    "101201": {
+      "chapterId": 101,
+      "entries": [
+        {
+          "battleTemplateId": 201201,
+          "weight": 100
+        }
+      ],
+      "id": 101201,
+      "kind": "boss"
+    },
+    "101301": {
+      "chapterId": 101,
+      "entries": [
+        {
+          "battleTemplateId": 201301,
+          "weight": 50
+        },
+        {
+          "battleTemplateId": 201302,
+          "weight": 50
+        }
+      ],
+      "id": 101301,
+      "kind": "event_battle"
+    },
+    "102001": {
+      "chapterId": 102,
+      "entries": [
+        {
+          "battleTemplateId": 202001,
+          "weight": 100
+        }
+      ],
+      "id": 102001,
+      "kind": "normal"
+    },
+    "102002": {
+      "chapterId": 102,
+      "entries": [
+        {
+          "battleTemplateId": 202002,
+          "weight": 100
+        }
+      ],
+      "id": 102002,
+      "kind": "normal"
+    },
+    "102003": {
+      "chapterId": 102,
+      "entries": [
+        {
+          "battleTemplateId": 202002,
+          "weight": 50
+        },
+        {
+          "battleTemplateId": 202003,
+          "weight": 50
+        }
+      ],
+      "id": 102003,
+      "kind": "normal"
+    },
+    "102101": {
+      "chapterId": 102,
+      "entries": [
+        {
+          "battleTemplateId": 202101,
+          "weight": 55
+        },
+        {
+          "battleTemplateId": 202102,
+          "weight": 45
+        }
+      ],
+      "id": 102101,
+      "kind": "elite"
+    },
+    "102102": {
+      "chapterId": 102,
+      "entries": [
+        {
+          "battleTemplateId": 202101,
+          "weight": 20
+        },
+        {
+          "battleTemplateId": 202102,
+          "weight": 80
+        }
+      ],
+      "id": 102102,
+      "kind": "elite"
+    },
+    "102201": {
+      "chapterId": 102,
+      "entries": [
+        {
+          "battleTemplateId": 202201,
+          "weight": 100
+        }
+      ],
+      "id": 102201,
+      "kind": "boss"
+    },
+    "103001": {
+      "chapterId": 103,
+      "entries": [
+        {
+          "battleTemplateId": 203001,
+          "weight": 100
+        }
+      ],
+      "id": 103001,
+      "kind": "normal"
+    },
+    "103002": {
+      "chapterId": 103,
+      "entries": [
+        {
+          "battleTemplateId": 203002,
+          "weight": 60
+        },
+        {
+          "battleTemplateId": 203003,
+          "weight": 40
+        }
+      ],
+      "id": 103002,
+      "kind": "normal"
+    },
+    "103003": {
+      "chapterId": 103,
+      "entries": [
+        {
+          "battleTemplateId": 203002,
+          "weight": 20
+        },
+        {
+          "battleTemplateId": 203003,
+          "weight": 80
+        }
+      ],
+      "id": 103003,
+      "kind": "normal"
+    },
+    "103101": {
+      "chapterId": 103,
+      "entries": [
+        {
+          "battleTemplateId": 203101,
+          "weight": 45
+        },
+        {
+          "battleTemplateId": 203102,
+          "weight": 55
+        }
+      ],
+      "id": 103101,
+      "kind": "elite"
+    },
+    "103102": {
+      "chapterId": 103,
+      "entries": [
+        {
+          "battleTemplateId": 203101,
+          "weight": 20
+        },
+        {
+          "battleTemplateId": 203102,
+          "weight": 80
+        }
+      ],
+      "id": 103102,
+      "kind": "elite"
+    },
+    "103201": {
+      "chapterId": 103,
+      "entries": [
+        {
+          "battleTemplateId": 203201,
+          "weight": 100
+        }
+      ],
+      "id": 103201,
+      "kind": "boss"
+    }
+  },
+  "battleProfiles": {
+    "101001": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.1
+      },
+      "chapterId": 101,
+      "difficulty": 1,
+      "gold": {
+        "max": 30,
+        "min": 20
+      },
+      "id": 101001,
+      "initialEnergy": 90,
+      "kind": "normal",
+      "level": 1,
+      "speed": 1.0
+    },
+    "101002": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.0
+      },
+      "chapterId": 101,
+      "difficulty": 1,
+      "gold": {
+        "max": 38,
+        "min": 24
+      },
+      "id": 101002,
+      "initialEnergy": 100,
+      "kind": "normal",
+      "level": 1,
+      "speed": 1.0
+    },
+    "101003": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.0
+      },
+      "chapterId": 101,
+      "difficulty": 2,
+      "gold": {
+        "max": 42,
+        "min": 28
+      },
+      "id": 101003,
+      "initialEnergy": 60,
+      "kind": "normal",
+      "level": 1,
+      "speed": 1.0
+    },
+    "101004": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.02
+      },
+      "chapterId": 101,
+      "difficulty": 2,
+      "gold": {
+        "max": 40,
+        "min": 26
+      },
+      "id": 101004,
+      "initialEnergy": 90,
+      "kind": "normal",
+      "level": 1,
+      "speed": 1.0
+    },
+    "101005": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.0
+      },
+      "chapterId": 101,
+      "difficulty": 1,
+      "gold": {
+        "max": 38,
+        "min": 24
+      },
+      "id": 101005,
+      "initialEnergy": 100,
+      "kind": "normal",
+      "level": 1,
+      "speed": 1.0
+    },
+    "101006": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.02
+      },
+      "chapterId": 101,
+      "difficulty": 2,
+      "gold": {
+        "max": 40,
+        "min": 26
+      },
+      "id": 101006,
+      "initialEnergy": 90,
+      "kind": "normal",
+      "level": 1,
+      "speed": 1.0
+    },
+    "101101": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.02
+      },
+      "chapterId": 101,
+      "difficulty": 3,
+      "eliteBonus": {
+        "equipmentRoll": 1,
+        "rewardRarityBonus": 1
+      },
+      "gold": {
+        "max": 68,
+        "min": 52
+      },
+      "id": 101101,
+      "initialEnergy": 90,
+      "kind": "elite",
+      "level": 2,
+      "speed": 1.0
+    },
+    "101102": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.04
+      },
+      "chapterId": 101,
+      "difficulty": 4,
+      "eliteBonus": {
+        "equipmentRoll": 1,
+        "rewardRarityBonus": 2
+      },
+      "gold": {
+        "max": 84,
+        "min": 62
+      },
+      "id": 101102,
+      "initialEnergy": 90,
+      "kind": "elite",
+      "level": 2,
+      "speed": 1.0
+    },
+    "101103": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.04
+      },
+      "chapterId": 101,
+      "difficulty": 2,
+      "gold": {
+        "max": 46,
+        "min": 30
+      },
+      "id": 101103,
+      "initialEnergy": 50,
+      "kind": "event_battle",
+      "level": 1,
+      "speed": 1.0
+    },
+    "101104": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": -0.05
+      },
+      "chapterId": 101,
+      "difficulty": 2,
+      "gold": {
+        "max": 64,
+        "min": 46
+      },
+      "id": 101104,
+      "initialEnergy": 10,
+      "kind": "event_battle",
+      "level": 1,
+      "speed": 1.0
+    },
+    "101201": {
+      "boss": {
+        "phaseGroupId": 101201
+      },
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": -0.1
+      },
+      "chapterId": 101,
+      "difficulty": 6,
+      "gold": {
+        "max": 118,
+        "min": 96
+      },
+      "id": 101201,
+      "initialEnergy": 20,
+      "kind": "boss",
+      "level": 1,
+      "speed": 1.0
+    },
+    "102001": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.18
+      },
+      "chapterId": 102,
+      "difficulty": 2,
+      "gold": {
+        "max": 48,
+        "min": 34
+      },
+      "id": 102001,
+      "initialEnergy": 100,
+      "kind": "normal",
+      "level": 7,
+      "speed": 1.0
+    },
+    "102002": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.2
+      },
+      "chapterId": 102,
+      "difficulty": 3,
+      "gold": {
+        "max": 54,
+        "min": 40
+      },
+      "id": 102002,
+      "initialEnergy": 100,
+      "kind": "normal",
+      "level": 8,
+      "speed": 1.0
+    },
+    "102003": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.22
+      },
+      "chapterId": 102,
+      "difficulty": 4,
+      "gold": {
+        "max": 62,
+        "min": 46
+      },
+      "id": 102003,
+      "initialEnergy": 90,
+      "kind": "normal",
+      "level": 9,
+      "speed": 1.0
+    },
+    "102004": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.24
+      },
+      "chapterId": 102,
+      "difficulty": 5,
+      "gold": {
+        "max": 70,
+        "min": 52
+      },
+      "id": 102004,
+      "initialEnergy": 90,
+      "kind": "normal",
+      "level": 10,
+      "speed": 1.0
+    },
+    "102101": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.24
+      },
+      "chapterId": 102,
+      "difficulty": 5,
+      "eliteBonus": {
+        "equipmentRoll": 1,
+        "rewardRarityBonus": 2
+      },
+      "gold": {
+        "max": 94,
+        "min": 72
+      },
+      "id": 102101,
+      "initialEnergy": 90,
+      "kind": "elite",
+      "level": 10,
+      "speed": 1.0
+    },
+    "102102": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.27
+      },
+      "chapterId": 102,
+      "difficulty": 6,
+      "eliteBonus": {
+        "equipmentRoll": 1,
+        "rewardRarityBonus": 3
+      },
+      "gold": {
+        "max": 108,
+        "min": 84
+      },
+      "id": 102102,
+      "initialEnergy": 90,
+      "kind": "elite",
+      "level": 11,
+      "speed": 1.0
+    },
+    "102201": {
+      "boss": {
+        "phaseGroupId": 101201
+      },
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.3
+      },
+      "chapterId": 102,
+      "difficulty": 8,
+      "gold": {
+        "max": 154,
+        "min": 126
+      },
+      "id": 102201,
+      "initialEnergy": 30,
+      "kind": "boss",
+      "level": 12,
+      "speed": 1.0
+    },
+    "103001": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.28
+      },
+      "chapterId": 103,
+      "difficulty": 4,
+      "gold": {
+        "max": 68,
+        "min": 52
+      },
+      "id": 103001,
+      "initialEnergy": 100,
+      "kind": "normal",
+      "level": 12,
+      "speed": 1.0
+    },
+    "103002": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.3
+      },
+      "chapterId": 103,
+      "difficulty": 5,
+      "gold": {
+        "max": 76,
+        "min": 58
+      },
+      "id": 103002,
+      "initialEnergy": 90,
+      "kind": "normal",
+      "level": 13,
+      "speed": 1.0
+    },
+    "103003": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.32
+      },
+      "chapterId": 103,
+      "difficulty": 6,
+      "gold": {
+        "max": 84,
+        "min": 66
+      },
+      "id": 103003,
+      "initialEnergy": 90,
+      "kind": "normal",
+      "level": 14,
+      "speed": 1.0
+    },
+    "103004": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.35
+      },
+      "chapterId": 103,
+      "difficulty": 7,
+      "gold": {
+        "max": 94,
+        "min": 74
+      },
+      "id": 103004,
+      "initialEnergy": 90,
+      "kind": "normal",
+      "level": 15,
+      "speed": 1.0
+    },
+    "103101": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.35
+      },
+      "chapterId": 103,
+      "difficulty": 7,
+      "eliteBonus": {
+        "equipmentRoll": 1,
+        "rewardRarityBonus": 3
+      },
+      "gold": {
+        "max": 128,
+        "min": 102
+      },
+      "id": 103101,
+      "initialEnergy": 90,
+      "kind": "elite",
+      "level": 15,
+      "speed": 1.0
+    },
+    "103102": {
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.38
+      },
+      "chapterId": 103,
+      "difficulty": 8,
+      "eliteBonus": {
+        "equipmentRoll": 1,
+        "rewardRarityBonus": 4
+      },
+      "gold": {
+        "max": 146,
+        "min": 118
+      },
+      "id": 103102,
+      "initialEnergy": 90,
+      "kind": "elite",
+      "level": 16,
+      "speed": 1.0
+    },
+    "103201": {
+      "boss": {
+        "phaseGroupId": 101201
+      },
+      "budget": {
+        "difficulty": "easy",
+        "pressureFactor": 0.42
+      },
+      "chapterId": 103,
+      "difficulty": 10,
+      "gold": {
+        "max": 204,
+        "min": 168
+      },
+      "id": 103201,
+      "initialEnergy": 40,
+      "kind": "boss",
+      "level": 18,
+      "speed": 1.0
+    }
+  },
+  "battleTemplates": {
+    "201001": {
+      "battleEntries": [
+        {
+          "battleId": 101001,
+          "weight": 100
+        }
+      ],
+      "code": "act1_normal_early",
+      "expReward": 20,
+      "id": 201001,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "name": "Act1 Normal Early",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 1,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 401001,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "201002": {
+      "battleEntries": [
+        {
+          "battleId": 101002,
+          "weight": 60
+        },
+        {
+          "battleId": 101003,
+          "weight": 20
+        },
+        {
+          "battleId": 101104,
+          "weight": 20
+        }
+      ],
+      "code": "act1_normal_mid",
+      "expReward": 14,
+      "id": 201002,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "name": "Act1 Normal Mid",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 2,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 401002,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "201003": {
+      "battleEntries": [
+        {
+          "battleId": 101003,
+          "weight": 45
+        },
+        {
+          "battleId": 101104,
+          "weight": 55
+        }
+      ],
+      "code": "act1_normal_late",
+      "expReward": 10,
+      "id": 201003,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "name": "Act1 Normal Late",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 2,
+      "waveCountMin": 2,
+      "waveGroupPoolId": 401003,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "201004": {
+      "battleEntries": [
+        {
+          "battleId": 101004,
+          "weight": 100
+        }
+      ],
+      "code": "act1_normal_f3",
+      "expReward": 12,
+      "id": 201004,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "name": "Act1 Normal F3",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 2,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 401004,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "201101": {
+      "battleEntries": [
+        {
+          "battleId": 101101,
+          "weight": 55
+        },
+        {
+          "battleId": 101102,
+          "weight": 45
+        }
+      ],
+      "code": "act1_elite_mid",
+      "expReward": 16,
+      "id": 201101,
+      "kind": "elite",
+      "loseRule": "all_hero_dead",
+      "name": "Act1 Elite Mid",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 1,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 401101,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "201102": {
+      "battleEntries": [
+        {
+          "battleId": 101101,
+          "weight": 35
+        },
+        {
+          "battleId": 101102,
+          "weight": 65
+        }
+      ],
+      "code": "act1_elite_late",
+      "expReward": 12,
+      "id": 201102,
+      "kind": "elite",
+      "loseRule": "all_hero_dead",
+      "name": "Act1 Elite Late",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 1,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 401102,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "201201": {
+      "battleEntries": [
+        {
+          "battleId": 101201,
+          "weight": 100
+        }
+      ],
+      "bossEnemyId": 910006,
+      "bossRequired": true,
+      "code": "act1_boss",
+      "expReward": 14,
+      "id": 201201,
+      "kind": "boss",
+      "loseRule": "all_hero_dead",
+      "name": "Act1 Boss",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 2,
+      "waveCountMin": 2,
+      "waveGroupPoolId": 401201,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "201301": {
+      "battleEntries": [
+        {
+          "battleId": 101001,
+          "weight": 100
+        }
+      ],
+      "code": "act1_event_battle_skirmish",
+      "expReward": 12,
+      "id": 201301,
+      "kind": "event_battle",
+      "loseRule": "all_hero_dead",
+      "name": "Act1 Event Battle Skirmish",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 1,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 401001,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "201302": {
+      "battleEntries": [
+        {
+          "battleId": 101002,
+          "weight": 50
+        },
+        {
+          "battleId": 101003,
+          "weight": 20
+        },
+        {
+          "battleId": 101104,
+          "weight": 30
+        }
+      ],
+      "code": "act1_event_battle_ritual",
+      "expReward": 10,
+      "id": 201302,
+      "kind": "event_battle",
+      "loseRule": "all_hero_dead",
+      "name": "Act1 Event Battle Ritual",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 2,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 401002,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "202001": {
+      "battleEntries": [
+        {
+          "battleId": 102001,
+          "weight": 100
+        }
+      ],
+      "code": "act2_normal_early",
+      "expReward": 26,
+      "id": 202001,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "name": "Act2 Normal Early",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 1,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 402001,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "202002": {
+      "battleEntries": [
+        {
+          "battleId": 102002,
+          "weight": 65
+        },
+        {
+          "battleId": 102003,
+          "weight": 35
+        }
+      ],
+      "code": "act2_normal_mid",
+      "expReward": 20,
+      "id": 202002,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "name": "Act2 Normal Mid",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 1,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 402002,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "202003": {
+      "battleEntries": [
+        {
+          "battleId": 102003,
+          "weight": 45
+        },
+        {
+          "battleId": 102004,
+          "weight": 55
+        }
+      ],
+      "code": "act2_normal_late",
+      "expReward": 16,
+      "id": 202003,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "name": "Act2 Normal Late",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 2,
+      "waveCountMin": 2,
+      "waveGroupPoolId": 402003,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "202101": {
+      "battleEntries": [
+        {
+          "battleId": 102101,
+          "weight": 55
+        },
+        {
+          "battleId": 102102,
+          "weight": 45
+        }
+      ],
+      "code": "act2_elite_mid",
+      "expReward": 22,
+      "id": 202101,
+      "kind": "elite",
+      "loseRule": "all_hero_dead",
+      "name": "Act2 Elite Mid",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 1,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 402101,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "202102": {
+      "battleEntries": [
+        {
+          "battleId": 102101,
+          "weight": 25
+        },
+        {
+          "battleId": 102102,
+          "weight": 75
+        }
+      ],
+      "code": "act2_elite_late",
+      "expReward": 18,
+      "id": 202102,
+      "kind": "elite",
+      "loseRule": "all_hero_dead",
+      "name": "Act2 Elite Late",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 1,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 402102,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "202201": {
+      "battleEntries": [
+        {
+          "battleId": 102201,
+          "weight": 100
+        }
+      ],
+      "bossEnemyId": 910006,
+      "bossRequired": true,
+      "code": "act2_boss",
+      "expReward": 22,
+      "id": 202201,
+      "kind": "boss",
+      "loseRule": "all_hero_dead",
+      "name": "Act2 Boss",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 2,
+      "waveCountMin": 2,
+      "waveGroupPoolId": 402201,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "203001": {
+      "battleEntries": [
+        {
+          "battleId": 103001,
+          "weight": 100
+        }
+      ],
+      "code": "act3_normal_early",
+      "expReward": 30,
+      "id": 203001,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "name": "Act3 Normal Early",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 1,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 403001,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "203002": {
+      "battleEntries": [
+        {
+          "battleId": 103002,
+          "weight": 60
+        },
+        {
+          "battleId": 103003,
+          "weight": 40
+        }
+      ],
+      "code": "act3_normal_mid",
+      "expReward": 24,
+      "id": 203002,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "name": "Act3 Normal Mid",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 2,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 403002,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "203003": {
+      "battleEntries": [
+        {
+          "battleId": 103003,
+          "weight": 40
+        },
+        {
+          "battleId": 103004,
+          "weight": 60
+        }
+      ],
+      "code": "act3_normal_late",
+      "expReward": 20,
+      "id": 203003,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "name": "Act3 Normal Late",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 2,
+      "waveCountMin": 2,
+      "waveGroupPoolId": 403003,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "203101": {
+      "battleEntries": [
+        {
+          "battleId": 103101,
+          "weight": 45
+        },
+        {
+          "battleId": 103102,
+          "weight": 55
+        }
+      ],
+      "code": "act3_elite_mid",
+      "expReward": 26,
+      "id": 203101,
+      "kind": "elite",
+      "loseRule": "all_hero_dead",
+      "name": "Act3 Elite Mid",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 1,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 403101,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "203102": {
+      "battleEntries": [
+        {
+          "battleId": 103101,
+          "weight": 20
+        },
+        {
+          "battleId": 103102,
+          "weight": 80
+        }
+      ],
+      "code": "act3_elite_late",
+      "expReward": 22,
+      "id": 203102,
+      "kind": "elite",
+      "loseRule": "all_hero_dead",
+      "name": "Act3 Elite Late",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 1,
+      "waveCountMin": 1,
+      "waveGroupPoolId": 403102,
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "203201": {
+      "battleEntries": [
+        {
+          "battleId": 103201,
+          "weight": 100
+        }
+      ],
+      "bossEnemyId": 910007,
+      "bossRequired": true,
+      "code": "act3_boss",
+      "expReward": 28,
+      "id": 203201,
+      "kind": "boss",
+      "loseRule": "all_hero_dead",
+      "name": "Act3 Boss",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveCountMax": 2,
+      "waveCountMin": 2,
+      "waveGroupPoolId": 403201,
+      "winRule": "reserve_empty_and_board_clear"
+    }
+  },
+  "battles": {
+    "101001": {
+      "chapterId": 101,
+      "code": "frontier_scouts",
+      "expReward": 20,
+      "id": 101001,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveGroupIds": [
+        101001
+      ],
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "101002": {
+      "chapterId": 101,
+      "code": "snowfield_ambush",
+      "expReward": 14,
+      "id": 101002,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveGroupIds": [
+        101002
+      ],
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "101003": {
+      "chapterId": 101,
+      "code": "collapsed_bridge",
+      "expReward": 10,
+      "id": 101003,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveGroupIds": [
+        101003
+      ],
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "101004": {
+      "chapterId": 101,
+      "code": "frost_line_patrol",
+      "expReward": 12,
+      "id": 101004,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveGroupIds": [
+        101004
+      ],
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "101005": {
+      "chapterId": 101,
+      "code": "skeleton_watch",
+      "expReward": 14,
+      "id": 101005,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "waveGroupIds": [
+        101005
+      ],
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "101006": {
+      "chapterId": 101,
+      "code": "shadow_altar",
+      "expReward": 12,
+      "id": 101006,
+      "kind": "normal",
+      "loseRule": "all_hero_dead",
+      "waveGroupIds": [
+        101006
+      ],
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "101101": {
+      "chapterId": 101,
+      "code": "bone_patrol",
+      "expReward": 16,
+      "id": 101101,
+      "kind": "elite",
+      "loseRule": "all_hero_dead",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveGroupIds": [
+        101101,
+        201101
+      ],
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "101102": {
+      "chapterId": 101,
+      "code": "dark_cabal",
+      "expReward": 12,
+      "id": 101102,
+      "kind": "elite",
+      "loseRule": "all_hero_dead",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveGroupIds": [
+        101102,
+        201102
+      ],
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "101103": {
+      "chapterId": 101,
+      "code": "frostbite_raid",
+      "expReward": 12,
+      "id": 101103,
+      "kind": "event_battle",
+      "loseRule": "all_hero_dead",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveGroupIds": [
+        101103
+      ],
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "101104": {
+      "chapterId": 101,
+      "code": "ember_ambush",
+      "expReward": 10,
+      "id": 101104,
+      "kind": "event_battle",
+      "loseRule": "all_hero_dead",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveGroupIds": [
+        101104
+      ],
+      "winRule": "reserve_empty_and_board_clear"
+    },
+    "101201": {
+      "bossId": 910006,
+      "chapterId": 101,
+      "code": "frozen_gate",
+      "expReward": 14,
+      "id": 101201,
+      "kind": "boss",
+      "loseRule": "all_hero_dead",
+      "refreshOnClear": true,
+      "refreshTurns": 0,
+      "spawnOrder": "back_first_then_front",
+      "waveGroupIds": [
+        101201,
+        201201
+      ],
+      "winRule": "reserve_empty_and_board_clear"
+    }
+  },
+  "blessings": {
+    "101001": {
+      "code": "bless",
+      "description": "前 3 回合：全队命中 +1、全豁免 +1。",
+      "effectType": "battle_rounds_hit_and_save",
+      "id": 101001,
+      "mutuallyExclusiveGroup": "team_round_opening_buff",
+      "name": "祝圣",
+      "params": {
+        "hitDelta": 1,
+        "rounds": 3,
+        "saveDelta": 1
+      },
+      "rarity": "common",
+      "scope": "team",
+      "tags": [
+        "team_buff",
+        "round_buff",
+        "hit_buff",
+        "save_buff"
+      ]
+    },
+    "101002": {
+      "code": "aid",
+      "description": "战斗开始时：全队获得 5 点临时生命。",
+      "effectType": "battle_start_temp_hp",
+      "id": 101002,
+      "mutuallyExclusiveGroup": "team_temp_hp",
+      "name": "援助术",
+      "params": {
+        "tempHp": 5
+      },
+      "rarity": "common",
+      "scope": "team",
+      "tags": [
+        "team_buff",
+        "battle_start",
+        "temp_hp"
+      ]
+    },
+    "101003": {
+      "code": "healing_grace",
+      "description": "圣武士、牧师的治疗额外 +2。",
+      "effectType": "class_healing_bonus",
+      "id": 101003,
+      "mutuallyExclusiveGroup": "class_healing_buff",
+      "name": "治疗恩典",
+      "params": {
+        "classIds": [
+          4,
+          6
+        ],
+        "healingBonus": 2
+      },
+      "rarity": "rare",
+      "scope": "class",
+      "tags": [
+        "class_buff",
+        "healing_bonus"
+      ]
+    },
+    "101004": {
+      "code": "shield_of_faith",
+      "description": "战士、武僧、圣武士、野蛮人 AC +1。",
+      "effectType": "class_ac",
+      "id": 101004,
+      "mutuallyExclusiveGroup": "class_ac_buff",
+      "name": "信仰护盾",
+      "params": {
+        "acDelta": 1,
+        "classIds": [
+          2,
+          3,
+          4,
+          10
+        ]
+      },
+      "rarity": "rare",
+      "scope": "class",
+      "tags": [
+        "class_buff",
+        "ac_buff",
+        "physical_classes"
+      ]
+    },
+    "101005": {
+      "code": "stoneskin_prayer",
+      "description": "战士、武僧、圣武士、野蛮人固定减伤 +2。",
+      "effectType": "class_damage_reduce",
+      "id": 101005,
+      "mutuallyExclusiveGroup": "class_damage_reduce",
+      "name": "石肤祷言",
+      "params": {
+        "classIds": [
+          2,
+          3,
+          4,
+          10
+        ],
+        "damageReduce": 2
+      },
+      "rarity": "rare",
+      "scope": "class",
+      "tags": [
+        "class_buff",
+        "damage_reduce",
+        "physical_classes"
+      ]
+    },
+    "101006": {
+      "code": "spell_ward",
+      "description": "全队豁免 +1（5e：对抗法术效应时提高豁免成功率）。",
+      "effectType": "class_spell_protection",
+      "id": 101006,
+      "mutuallyExclusiveGroup": "team_spell_protection",
+      "name": "法术防护",
+      "params": {
+        "classIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "saveDelta": 1
+      },
+      "rarity": "boss",
+      "scope": "team",
+      "tags": [
+        "team_buff",
+        "save_buff",
+        "boss_drop"
+      ]
+    },
+    "101007": {
+      "code": "guidance",
+      "description": "前 3 回合：施法系职业（牧师 / 术士 / 法师 / 邪术师）命中 +1。",
+      "effectType": "battle_rounds_hit_and_save",
+      "id": 101007,
+      "mutuallyExclusiveGroup": "caster_round_buff",
+      "name": "指引",
+      "params": {
+        "classIds": [
+          6,
+          7,
+          8,
+          9
+        ],
+        "hitDelta": 1,
+        "rounds": 3
+      },
+      "rarity": "common",
+      "scope": "class",
+      "tags": [
+        "class_buff",
+        "round_buff",
+        "hit_buff",
+        "caster_classes"
+      ]
+    },
+    "101008": {
+      "code": "warding_bond",
+      "description": "盗贼、游侠、武僧 AC +1。",
+      "effectType": "class_ac",
+      "id": 101008,
+      "mutuallyExclusiveGroup": "agile_ac_buff",
+      "name": "守护契约",
+      "params": {
+        "acDelta": 1,
+        "classIds": [
+          1,
+          3,
+          5
+        ]
+      },
+      "rarity": "rare",
+      "scope": "class",
+      "tags": [
+        "class_buff",
+        "ac_buff",
+        "agile_classes"
+      ]
+    }
+  },
+  "budgets": [
+    {
+      "deadly": 100,
+      "easy": 25,
+      "hard": 75,
+      "medium": 50
+    },
+    {
+      "deadly": 200,
+      "easy": 50,
+      "hard": 150,
+      "medium": 100
+    },
+    {
+      "deadly": 400,
+      "easy": 75,
+      "hard": 225,
+      "medium": 150
+    },
+    {
+      "deadly": 500,
+      "easy": 125,
+      "hard": 375,
+      "medium": 250
+    },
+    {
+      "deadly": 1100,
+      "easy": 250,
+      "hard": 750,
+      "medium": 500
+    },
+    {
+      "deadly": 1400,
+      "easy": 300,
+      "hard": 900,
+      "medium": 600
+    },
+    {
+      "deadly": 1700,
+      "easy": 350,
+      "hard": 1100,
+      "medium": 750
+    },
+    {
+      "deadly": 2100,
+      "easy": 450,
+      "hard": 1400,
+      "medium": 900
+    },
+    {
+      "deadly": 2400,
+      "easy": 550,
+      "hard": 1600,
+      "medium": 1100
+    },
+    {
+      "deadly": 2800,
+      "easy": 600,
+      "hard": 1900,
+      "medium": 1200
+    },
+    {
+      "deadly": 3600,
+      "easy": 800,
+      "hard": 2400,
+      "medium": 1600
+    },
+    {
+      "deadly": 4500,
+      "easy": 1000,
+      "hard": 3000,
+      "medium": 2000
+    },
+    {
+      "deadly": 5100,
+      "easy": 1100,
+      "hard": 3400,
+      "medium": 2200
+    },
+    {
+      "deadly": 5700,
+      "easy": 1250,
+      "hard": 3800,
+      "medium": 2500
+    },
+    {
+      "deadly": 6400,
+      "easy": 1400,
+      "hard": 4300,
+      "medium": 2800
+    },
+    {
+      "deadly": 7200,
+      "easy": 1600,
+      "hard": 4800,
+      "medium": 3200
+    },
+    {
+      "deadly": 8800,
+      "easy": 2000,
+      "hard": 5900,
+      "medium": 3900
+    },
+    {
+      "deadly": 9500,
+      "easy": 2100,
+      "hard": 6300,
+      "medium": 4200
+    },
+    {
+      "deadly": 10900,
+      "easy": 2400,
+      "hard": 7300,
+      "medium": 4900
+    },
+    {
+      "deadly": 12700,
+      "easy": 2800,
+      "hard": 8500,
+      "medium": 5700
+    }
+  ],
+  "chapters": {
+    "101": {
+      "campId": 101001,
+      "chapterClearRewards": {
+        "gold": 90,
+        "healPct": 1.0,
+        "recruitClassIds": [
+          4,
+          5,
+          1,
+          8,
+          9,
+          10,
+          3,
+          2,
+          6,
+          7
+        ],
+        "reviveCount": 1,
+        "revivePct": 0.5,
+        "targetTeamSize": 5
+      },
+      "code": "act_1",
+      "floorCount": 5,
+      "floorTemplateIds": [
+        10101,
+        10102,
+        10103,
+        10104,
+        10105
+      ],
+      "hiddenFloorTemplateId": 10901,
+      "id": 101,
+      "initialHeroCount": 4,
+      "mapGenProfileId": 101001,
+      "maxHeroCount": 4,
+      "name": "霜缚山道",
+      "postBattleRest": {
+        "clearCooldowns": true,
+        "healPct": 0.2,
+        "restoreUltimateCharges": true,
+        "reviveDead": false
+      },
+      "reviveLimit": 1,
+      "shopId": 101001,
+      "startFood": 1,
+      "startGold": 100,
+      "targetMaxLevel": 10,
+      "theme": "ruins_snowfield"
+    },
+    "102": {
+      "campId": 101001,
+      "chapterClearRewards": {
+        "gold": 90,
+        "healPct": 1.0,
+        "recruitClassIds": [
+          4,
+          5,
+          1,
+          8,
+          9,
+          10,
+          3,
+          2,
+          6,
+          7
+        ],
+        "reviveCount": 1,
+        "revivePct": 0.5,
+        "targetTeamSize": 6
+      },
+      "code": "act_2",
+      "floorCount": 5,
+      "floorTemplateIds": [
+        10201,
+        10202,
+        10203,
+        10204,
+        10205
+      ],
+      "hiddenFloorTemplateId": 10901,
+      "id": 102,
+      "initialHeroCount": 5,
+      "mapGenProfileId": 102001,
+      "maxHeroCount": 5,
+      "name": "灰烬幽谷",
+      "postBattleRest": {
+        "clearCooldowns": true,
+        "healPct": 0.35,
+        "restoreUltimateCharges": true,
+        "reviveDead": false
+      },
+      "reviveLimit": 1,
+      "shopId": 101001,
+      "startFood": 1,
+      "startGold": 100,
+      "targetMaxLevel": 18,
+      "theme": "ruins_ashland"
+    },
+    "103": {
+      "campId": 101001,
+      "chapterClearRewards": {
+        "gold": 90,
+        "healPct": 0.0
+      },
+      "code": "act_3",
+      "floorCount": 5,
+      "floorTemplateIds": [
+        10301,
+        10302,
+        10303,
+        10304,
+        10305
+      ],
+      "hiddenFloorTemplateId": 10901,
+      "id": 103,
+      "initialHeroCount": 6,
+      "mapGenProfileId": 103001,
+      "maxHeroCount": 6,
+      "name": "深渊王座",
+      "postBattleRest": {
+        "clearCooldowns": true,
+        "healPct": 0.2,
+        "restoreUltimateCharges": true,
+        "reviveDead": false
+      },
+      "reviveLimit": 1,
+      "shopId": 101001,
+      "startFood": 1,
+      "startGold": 100,
+      "targetMaxLevel": 24,
+      "theme": "abyss_throne"
+    }
+  },
+  "equipment": {
+    "101001": {
+      "code": "cloak_of_protection",
+      "effectType": "saving_throw_charm",
+      "id": 101001,
+      "mutuallyExclusiveGroup": "accessory_cloak",
+      "name": "防护披风",
+      "params": {
+        "acDelta": 1,
+        "classIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "saveDelta": 1
+      },
+      "rarity": "common",
+      "slot": "accessory",
+      "tags": [
+        "accessory",
+        "save_buff",
+        "ac_buff"
+      ]
+    },
+    "101002": {
+      "code": "longsword_plus_1",
+      "effectType": "martial_weapon",
+      "id": 101002,
+      "mutuallyExclusiveGroup": "weapon",
+      "name": "+1 长剑",
+      "params": {
+        "classIds": [
+          2,
+          4,
+          10
+        ],
+        "hitDelta": 1,
+        "weaponDamageBonus": 1
+      },
+      "rarity": "common",
+      "slot": "weapon",
+      "tags": [
+        "weapon_martial",
+        "weapon_melee"
+      ]
+    },
+    "101003": {
+      "code": "chain_mail_plus_1",
+      "effectType": "armor_ac",
+      "id": 101003,
+      "mutuallyExclusiveGroup": "armor",
+      "name": "+1 锁子甲",
+      "params": {
+        "acDelta": 1,
+        "classIds": [
+          2,
+          4
+        ]
+      },
+      "rarity": "rare",
+      "slot": "armor",
+      "tags": [
+        "armor_heavy"
+      ]
+    },
+    "101004": {
+      "code": "shield_plus_1",
+      "effectType": "shield_ac",
+      "id": 101004,
+      "mutuallyExclusiveGroup": "shield",
+      "name": "+1 盾牌",
+      "params": {
+        "acDelta": 1,
+        "classIds": [
+          2,
+          4,
+          6
+        ]
+      },
+      "rarity": "rare",
+      "slot": "shield",
+      "tags": [
+        "shield"
+      ]
+    },
+    "101005": {
+      "code": "shortbow_plus_1",
+      "effectType": "ranged_weapon",
+      "id": 101005,
+      "mutuallyExclusiveGroup": "weapon",
+      "name": "+1 短弓",
+      "params": {
+        "classIds": [
+          1,
+          5
+        ],
+        "hitDelta": 1,
+        "weaponDamageBonus": 1
+      },
+      "rarity": "rare",
+      "slot": "weapon",
+      "tags": [
+        "weapon_martial",
+        "weapon_ranged"
+      ]
+    },
+    "101006": {
+      "code": "wand_of_the_war_mage_plus_1",
+      "effectType": "spell_focus",
+      "id": 101006,
+      "mutuallyExclusiveGroup": "focus",
+      "name": "战法师魔杖 +1",
+      "params": {
+        "classIds": [
+          7,
+          8,
+          9
+        ],
+        "spellDCDelta": 1
+      },
+      "rarity": "rare",
+      "slot": "focus",
+      "tags": [
+        "focus_arcane",
+        "spell_dc_buff"
+      ]
+    },
+    "101007": {
+      "code": "rod_of_the_pact_keeper_plus_1",
+      "effectType": "spell_focus",
+      "id": 101007,
+      "mutuallyExclusiveGroup": "focus",
+      "name": "契约守护者法杖 +1",
+      "params": {
+        "classIds": [
+          9
+        ],
+        "spellDCDelta": 1
+      },
+      "rarity": "boss",
+      "slot": "focus",
+      "tags": [
+        "focus_arcane",
+        "spell_dc_buff",
+        "boss_drop"
+      ]
+    },
+    "101008": {
+      "code": "amulet_of_the_devout_plus_1",
+      "effectType": "holy_symbol",
+      "id": 101008,
+      "mutuallyExclusiveGroup": "focus",
+      "name": "虔信护符 +1",
+      "params": {
+        "classIds": [
+          4,
+          6
+        ],
+        "spellDCDelta": 1
+      },
+      "rarity": "boss",
+      "slot": "focus",
+      "tags": [
+        "focus_divine",
+        "spell_dc_buff",
+        "boss_drop"
+      ]
+    }
+  },
+  "feats": [
+    {
+      "classId": 1,
+      "description": "获得基础武器攻击，对单体敌人进行一次标准轻巧近战攻击。",
+      "effects": [
+        {
+          "skill": 80001011,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2140101,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "盗贼训练",
+      "tags": []
+    },
+    {
+      "classId": 1,
+      "description": "基础攻击命中后若目标处于失能态，或至少 1 名友军与目标相邻，额外 +1d6。",
+      "effects": [
+        {
+          "skill": 80001101,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2140102,
+      "isRoot": true,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "偷袭基础",
+      "tags": [],
+      "treeSlot": "R"
+    },
+    {
+      "classId": 1,
+      "description": "每回合首次被单体攻击命中时，受到的伤害减半。",
+      "effects": [
+        {
+          "skill": 80001108,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2140301,
+      "isSubclassCore": false,
+      "level": 3,
+      "name": "直觉闪避基础",
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "T1",
+      "trunk": "T1"
+    },
+    {
+      "classId": 1,
+      "description": "执行一次基础攻击且强制满足偷袭；命中后目标体豁失败则 POISON 1 回合。",
+      "effects": [
+        {
+          "skill": 80001013,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2140501,
+      "isSubclassCore": true,
+      "level": 5,
+      "name": "诡诈打击基础",
+      "tags": [],
+      "tier": "high",
+      "treeSlot": "T2",
+      "trunk": "T2"
+    },
+    {
+      "classId": 1,
+      "description": "偷袭额外伤害骰 +1d6。",
+      "effects": [
+        {
+          "add": {
+            "sneakDiceCountDelta": 1
+          },
+          "skill": 80001101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2301001,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "偷袭增伤",
+      "prerequisites": [
+        2140102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 1,
+      "description": "被 BLEED / POISON / MARK 标记的目标也视为满足偷袭。",
+      "effects": [
+        {
+          "add": {
+            "relaxedSneakStatus": true
+          },
+          "skill": 80001101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2301002,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "偷袭放宽",
+      "prerequisites": [
+        2140102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 1,
+      "description": "受到 AOE / 敏捷豁免类伤害时，成功免伤，失败半伤。",
+      "effects": [
+        {
+          "add": {
+            "evasion": true
+          },
+          "skill": 80001108,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2301003,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "反射闪避",
+      "prerequisites": [
+        2140301
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "J"
+    },
+    {
+      "classId": 1,
+      "description": "诡诈打击命中后追加：目标体豁失败则 BLIND 1 回合（攻击命中 -2）。",
+      "effects": [
+        {
+          "add": {
+            "addBlind": true
+          },
+          "skill": 80001013,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2301004,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "诡诈·盲目",
+      "prerequisites": [
+        2140501
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 1,
+      "description": "诡诈打击命中后追加：目标感豁失败则 STUN 1 回合。",
+      "effects": [
+        {
+          "add": {
+            "addDaze": true
+          },
+          "skill": 80001013,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2301005,
+      "isSubclassCore": false,
+      "level": 7,
+      "name": "诡诈·眩晕",
+      "prerequisites": [
+        2140501,
+        2301004
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 1,
+      "description": "偷袭无需任何前置条件即可触发；偷袭命中时暴击阈值 -1；偷袭命中暴击则伤害骰加倍。",
+      "effects": [
+        {
+          "add": {
+            "sneakDiceDoubleOnCrit": true,
+            "unconditional": true
+          },
+          "skill": 80001101,
+          "type": "modify_skill"
+        },
+        {
+          "add": {
+            "critThresholdDelta": 1
+          },
+          "skill": 80001011,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2301006,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "致命偷袭",
+      "prerequisites": [
+        2140102,
+        2301001,
+        2301002,
+        2301003
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 1,
+      "description": "诡诈打击全部附加效果持续 +1 回合；若目标已处于失能态，本次攻击自动暴击。",
+      "effects": [
+        {
+          "add": {
+            "autoCritOnIncapacitated": true,
+            "cunningDurationDelta": 1
+          },
+          "skill": 80001013,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2301007,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "诡诈大师",
+      "prerequisites": [
+        2140501,
+        2301004,
+        2301005
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 2,
+      "description": "获得基础武器攻击，对单体敌人进行一次标准近战武器攻击。",
+      "effects": [
+        {
+          "skill": 80002001,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2100101,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "战士训练",
+      "tags": []
+    },
+    {
+      "classId": 2,
+      "description": "获得回气；CD3，回复 1d10 + 体质修正生命；每场战斗 1 次。",
+      "effects": [
+        {
+          "skill": 80002006,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2100102,
+      "isRoot": true,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "回气基础",
+      "tags": [],
+      "treeSlot": "R"
+    },
+    {
+      "classId": 2,
+      "description": "获得护卫架势，CD3，持续到你下次行动开始；期间己方承受的近战攻击都由你承担，且你会在其攻击结算后对攻击者发动 1 次基础武器攻击；护卫期间你自身 AC+2。",
+      "effects": [
+        {
+          "skill": 80002005,
+          "type": "grant_skill"
+        },
+        {
+          "skill": 80002105,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2100302,
+      "isSubclassCore": true,
+      "level": 5,
+      "name": "护卫基础",
+      "tags": [],
+      "tier": "high",
+      "treeSlot": "T2",
+      "trunk": "T2"
+    },
+    {
+      "classId": 2,
+      "description": "核心被动。敌方对你发动近战武器攻击后，无论命中与否，你都在该次攻击结算后反击 1 次；反击不触发反击。",
+      "effects": [
+        {
+          "skill": 80002104,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2100402,
+      "isSubclassCore": false,
+      "level": 3,
+      "name": "反击基础",
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "T1",
+      "trunk": "T1"
+    },
+    {
+      "classId": 2,
+      "description": "回气治疗额外 +1d6。",
+      "effects": [
+        {
+          "add": {
+            "bonusHealDice": "1d6"
+          },
+          "skill": 80002006,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302001,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "回气熟练",
+      "prerequisites": [
+        2100102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 2,
+      "description": "使用回气后，直到下回合开始前获得 AC +2。",
+      "effects": [
+        {
+          "add": {
+            "postUseAcDelta": 2
+          },
+          "skill": 80002006,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302002,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "回气精通",
+      "prerequisites": [
+        2302001
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "J"
+    },
+    {
+      "classId": 2,
+      "description": "回气的可用次数从每场 1 次提升为每场 2 次。",
+      "effects": [
+        {
+          "add": {
+            "secondWindCharges": 1
+          },
+          "skill": 80002006,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302003,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "回气大师",
+      "prerequisites": [
+        2302002
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 2,
+      "description": "反击 hit +1。",
+      "effects": [
+        {
+          "add": {
+            "counterBonusHit": 1
+          },
+          "skill": 80002104,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302004,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "反击熟练",
+      "prerequisites": [
+        2100402
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 2,
+      "description": "反击额外造成 +1d6 伤害。",
+      "effects": [
+        {
+          "add": {
+            "counterBonusDice": "1d6"
+          },
+          "skill": 80002104,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302005,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "反击精通",
+      "prerequisites": [
+        2302004
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "J"
+    },
+    {
+      "classId": 2,
+      "description": "敌方近战攻击你时，先执行反击，再结算该次敌方攻击；你的反击获得 hit +1、额外 +1d6 伤害。",
+      "effects": [
+        {
+          "add": {
+            "counterBeforeAttack": true,
+            "counterBonusDice": "1d6",
+            "counterBonusHit": 1
+          },
+          "skill": 80002104,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302006,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "反击大师",
+      "prerequisites": [
+        2302005
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 2,
+      "description": "护卫架势可承担友军受到的远程攻击；仅限攻击检定类远程伤害。",
+      "effects": [
+        {
+          "add": {
+            "guardExtendsToRanged": true
+          },
+          "skill": 80002005,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302007,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "护卫熟练",
+      "prerequisites": [
+        2100302
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 2,
+      "description": "护卫承担远程攻击时若该次攻击因 AC 未命中你，将该远程攻击反弹给发射者。",
+      "effects": [
+        {
+          "add": {
+            "guardReflectRanged": true
+          },
+          "skill": 80002005,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302008,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "护卫精通",
+      "prerequisites": [
+        2302007
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "J"
+    },
+    {
+      "classId": 2,
+      "description": "护卫成功（替友军承担一次攻击）时，你回复 1d6 生命。",
+      "effects": [
+        {
+          "add": {
+            "guardHealOnSuccess": true
+          },
+          "skill": 80002005,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302009,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "护卫大师",
+      "prerequisites": [
+        2302008
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 2,
+      "description": "格子战中，普通攻击动作追加 1 次基础武器攻击。原目标倒下时，可改打另一名在射程内的敌人。",
+      "effects": [
+        {
+          "skill": 80002109,
+          "type": "grant_skill"
+        },
+        {
+          "add": {
+            "classMods": {
+              "gridBasicAttackBonus": 1
+            }
+          },
+          "skill": 80002109,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302010,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "连击基础",
+      "prerequisites": [
+        2100102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 2,
+      "description": "连击 hit +1。",
+      "effects": [
+        {
+          "add": {
+            "extraAttackBonusHit": 1
+          },
+          "skill": 80002109,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302011,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "连击熟练",
+      "prerequisites": [
+        2302010
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 2,
+      "description": "连击额外造成 +1d6 伤害。",
+      "effects": [
+        {
+          "add": {
+            "extraAttackBonusDice": "1d6"
+          },
+          "skill": 80002109,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302012,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "连击精通",
+      "prerequisites": [
+        2302011
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 2,
+      "description": "若本次基础武器攻击击杀目标，则本次连击可改为攻击另一名目标；若未击杀，连击仍攻击原目标。",
+      "effects": [
+        {
+          "add": {
+            "extraAttackRetargetOnKill": true
+          },
+          "skill": 80002109,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2302013,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "连击大师",
+      "prerequisites": [
+        2302012
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 3,
+      "description": "获得徒手打击，对单体敌人进行一次标准徒手攻击。",
+      "effects": [
+        {
+          "skill": 80003011,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2110101,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "武僧修行",
+      "tags": []
+    },
+    {
+      "classId": 3,
+      "description": "初始核心被动。每回合第一次徒手打击后必定对同一目标追加 1 次额外攻击；本次触发不要求徒手打击命中，也不走概率。",
+      "effects": [
+        {
+          "skill": 80003101,
+          "type": "grant_skill"
+        },
+        {
+          "add": {
+            "firstHitGuaranteedCombo": true
+          },
+          "skill": 80003101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2110102,
+      "isRoot": true,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "疾风连击",
+      "tags": [],
+      "treeSlot": "R"
+    },
+    {
+      "classId": 3,
+      "description": "获得震慑拳，CD3，对当前目标发动 1 次徒手打击；若命中，体质豁免失败则 STUN 1 回合。",
+      "effects": [
+        {
+          "skill": 80003013,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2110301,
+      "isSubclassCore": false,
+      "level": 3,
+      "name": "震慑拳",
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "T1",
+      "trunk": "T1"
+    },
+    {
+      "classId": 3,
+      "description": "获得明镜止水，CD3，回复自身生命；调息熟练后同时清除 Frozen / STUN / SILENT。",
+      "effects": [
+        {
+          "skill": 80003015,
+          "type": "grant_skill"
+        },
+        {
+          "add": {
+            "healDiceOverride": "2d8+3"
+          },
+          "skill": 80003015,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2110303,
+      "isSubclassCore": true,
+      "level": 5,
+      "name": "调息基础",
+      "tags": [],
+      "tier": "high",
+      "treeSlot": "T2",
+      "trunk": "T2"
+    },
+    {
+      "classId": 3,
+      "description": "徒手打击伤害骰提升至 1d8。",
+      "effects": [
+        {
+          "add": {
+            "weaponDiceOverride": "1d8"
+          },
+          "skill": 80003011,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2303001,
+      "isSubclassCore": true,
+      "level": 5,
+      "name": "徒手强化",
+      "prerequisites": [
+        2110102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "high",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 3,
+      "description": "被动。徒手打击无视前排保护；只要未失能，就免疫偷袭。",
+      "effects": [
+        {
+          "add": {
+            "ignoreFrontProtection": true,
+            "sneakAttackImmune": true
+          },
+          "skill": 80003011,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2303002,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "疾风步",
+      "prerequisites": [
+        2110102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 3,
+      "description": "受到物理伤害时，伤害 -3。",
+      "effects": [
+        {
+          "add": {
+            "deflectAttackFlat": 3
+          },
+          "skill": 80003101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2303003,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "拨挡攻击",
+      "prerequisites": [
+        2110102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 3,
+      "description": "受到法术伤害时，伤害 -3。",
+      "effects": [
+        {
+          "add": {
+            "deflectSpellFlat": 3
+          },
+          "skill": 80003101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2303004,
+      "isSubclassCore": false,
+      "level": 7,
+      "name": "拨挡能量",
+      "prerequisites": [
+        2303003
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 3,
+      "description": "徒手打击伤害骰提升至 1d10。",
+      "effects": [
+        {
+          "add": {
+            "weaponDiceOverride": "1d10"
+          },
+          "skill": 80003011,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2303005,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "徒手大师",
+      "prerequisites": [
+        2303001
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 3,
+      "description": "明镜止水同时解除 Frozen / STUN / SILENT。",
+      "effects": [
+        {
+          "add": {
+            "clearDebuffs": true
+          },
+          "skill": 80003015,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2303006,
+      "isSubclassCore": false,
+      "level": 7,
+      "name": "调息熟练",
+      "prerequisites": [
+        2110303
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 3,
+      "description": "明镜止水治疗 +1d4。",
+      "effects": [
+        {
+          "add": {
+            "bonusHealDice": "1d4"
+          },
+          "skill": 80003015,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2303007,
+      "isSubclassCore": false,
+      "level": 8,
+      "name": "调息精通",
+      "prerequisites": [
+        2303006
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 3,
+      "description": "每回合第一次受到的伤害全免。",
+      "effects": [
+        {
+          "add": {
+            "flawlessFirstHitImmune": true
+          },
+          "skill": 80003101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2303008,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "无懈可击",
+      "prerequisites": [
+        2110102,
+        2303004
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 3,
+      "description": "格子战中，每回合可多移动 1 格。",
+      "effects": [
+        {
+          "add": {
+            "classMods": {
+              "gridMovementBonus": 1
+            }
+          },
+          "skill": 80003011,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2303009,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "身法修习",
+      "prerequisites": [
+        2110102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 4,
+      "description": "获得基础武器攻击，对单体敌人进行一次标准近战武器攻击。",
+      "effects": [
+        {
+          "skill": 80004011,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2120101,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "圣武训练",
+      "tags": []
+    },
+    {
+      "classId": 4,
+      "description": "获得神圣灵光。你存活时，灵光范围内友军获得 AC +1。",
+      "effects": [
+        {
+          "skill": 80004102,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2120201,
+      "isSubclassCore": true,
+      "level": 5,
+      "name": "灵光基础",
+      "tags": [],
+      "tier": "high",
+      "treeSlot": "T2",
+      "trunk": "T2"
+    },
+    {
+      "classId": 4,
+      "description": "获得圣疗：每场 1 次，为生命最低友军回复生命，作为圣武士的初始救场能力。",
+      "effects": [
+        {
+          "skill": 80004013,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2120301,
+      "isRoot": true,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "圣疗基础",
+      "tags": [],
+      "treeSlot": "R"
+    },
+    {
+      "classId": 4,
+      "description": "获得破邪斩主动技能 CD3：先执行 1 次基础武器攻击；若命中，追加 2d8 光耀伤害。",
+      "effects": [
+        {
+          "skill": 80004014,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2120302,
+      "isSubclassCore": false,
+      "level": 3,
+      "name": "惩戒基础",
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "T1",
+      "trunk": "T1"
+    },
+    {
+      "classId": 4,
+      "description": "圣疗清除关键负面状态。",
+      "effects": [
+        {
+          "add": {
+            "cleanseDebuffs": true
+          },
+          "skill": 80004013,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2304001,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "圣疗精通",
+      "prerequisites": [
+        2120301
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "J"
+    },
+    {
+      "classId": 4,
+      "description": "破邪斩伤害 +1d8。",
+      "effects": [
+        {
+          "add": {
+            "bonusDamageDice": "1d8"
+          },
+          "skill": 80004014,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2304002,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "惩戒熟练",
+      "prerequisites": [
+        2120302
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 4,
+      "description": "破邪斩命中后目标受到所有伤害 +1 持续 1 回合。",
+      "effects": [
+        {
+          "add": {
+            "onHitVulnerableDelta": 1,
+            "onHitVulnerableDuration": 1
+          },
+          "skill": 80004014,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2304003,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "惩戒印记",
+      "prerequisites": [
+        2120302
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 4,
+      "description": "神圣灵光范围内友军所有豁免 +1。",
+      "effects": [
+        {
+          "add": {
+            "classMods": {
+              "paladinAuraSaveBonus": 1
+            }
+          },
+          "skill": 80004102,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2304004,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "灵光熟练",
+      "prerequisites": [
+        2120201
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 4,
+      "description": "神圣灵光范围扩大。",
+      "effects": [
+        {
+          "add": {
+            "classMods": {
+              "paladinAuraRangeDelta": 1
+            }
+          },
+          "skill": 80004102,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2304005,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "灵光扩张",
+      "prerequisites": [
+        2120201
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 4,
+      "description": "破邪斩额外对相邻目标造成一次武器伤害 +1d8 光耀。",
+      "effects": [
+        {
+          "add": {
+            "splitAdjacentTargets": 2,
+            "splitBonusDice": "1d8"
+          },
+          "skill": 80004014,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2304006,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "惩戒大师",
+      "prerequisites": [
+        2304003
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 4,
+      "description": "格子战中，普通攻击动作追加 1 次圣武打击。原目标倒下时，可改打另一名在射程内的敌人。",
+      "effects": [
+        {
+          "skill": 80004103,
+          "type": "grant_skill"
+        },
+        {
+          "add": {
+            "classMods": {
+              "gridBasicAttackBonus": 1
+            }
+          },
+          "skill": 80004103,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2304007,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "连击基础",
+      "prerequisites": [
+        2120301
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 5,
+      "description": "获得基础武器攻击，对单体敌人进行一次标准远程武器攻击。",
+      "effects": [
+        {
+          "skill": 80005011,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2130101,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "游侠训练",
+      "tags": []
+    },
+    {
+      "classId": 5,
+      "description": "每回合 1 次，基础武器攻击命中后施加短时印记；印记目标 AC 与敏捷豁免 -1。",
+      "effects": [
+        {
+          "skill": 80005101,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2130102,
+      "isRoot": true,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "印记基础",
+      "tags": [],
+      "treeSlot": "R"
+    },
+    {
+      "classId": 5,
+      "description": "获得二连射，CD3；对最多 2 名敌人同时各射 1 箭（标准远程武器攻击）。",
+      "effects": [
+        {
+          "skill": 80005013,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2130301,
+      "isSubclassCore": false,
+      "level": 3,
+      "name": "狩猎基础",
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "T1",
+      "trunk": "T1"
+    },
+    {
+      "classId": 5,
+      "description": "获得箭雨，每场限 1 次。连续发动 4 次标准远程武器攻击；每次随机选择 1 名敌人，若同一次箭雨内再次命中同一目标，则该次伤害依次减半。",
+      "effects": [
+        {
+          "skill": 80005109,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2130501,
+      "isSubclassCore": true,
+      "level": 5,
+      "name": "箭雨",
+      "tags": [],
+      "tier": "high",
+      "treeSlot": "T2",
+      "trunk": "T2"
+    },
+    {
+      "classId": 5,
+      "description": "对带自己印记的目标，远程攻击附加 +1d6 伤害。",
+      "effects": [
+        {
+          "add": {
+            "classMods": {
+              "vsMarkBonusDice": "1d6"
+            }
+          },
+          "skill": 80005101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2305001,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "印记熟练",
+      "prerequisites": [
+        2130102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 5,
+      "description": "印记持续时间 +1 回合。",
+      "effects": [
+        {
+          "add": {
+            "dotDurationDelta": 1
+          },
+          "skill": 80005101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2305002,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "印记延续",
+      "prerequisites": [
+        2130102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 5,
+      "description": "二连射 CD -1。",
+      "effects": [
+        {
+          "add": {
+            "cooldownDelta": -1
+          },
+          "skill": 80005013,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2305003,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "狩猎熟练",
+      "prerequisites": [
+        2130301
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 5,
+      "description": "对带自己印记的目标，远程攻击附加 +1d10 伤害。",
+      "effects": [
+        {
+          "add": {
+            "classMods": {
+              "vsMarkBonusDice": "1d10"
+            }
+          },
+          "skill": 80005101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2305004,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "印记精通",
+      "prerequisites": [
+        2305001
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "J"
+    },
+    {
+      "classId": 5,
+      "description": "AC +1。",
+      "effects": [
+        {
+          "skill": 80005102,
+          "type": "grant_skill"
+        },
+        {
+          "add": {
+            "baseAcBonus": 1
+          },
+          "skill": 80005102,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2305005,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "防守基础",
+      "prerequisites": [
+        2130102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 5,
+      "description": "受到攻击命中后，AC +1 持续到当前回合结束。",
+      "effects": [
+        {
+          "add": {
+            "onHitAcBonus": 1
+          },
+          "skill": 80005102,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2305006,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "防守熟练",
+      "prerequisites": [
+        2305005
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 5,
+      "description": "受到伤害后，伤害减免 +2 持续到当前回合结束。",
+      "effects": [
+        {
+          "add": {
+            "onDamageReductionFlat": 2
+          },
+          "skill": 80005102,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2305007,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "防守精通",
+      "prerequisites": [
+        2130102,
+        2305005,
+        2305006
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 5,
+      "description": "格子战中，普通攻击动作追加 1 次远程基础攻击。",
+      "effects": [
+        {
+          "add": {
+            "classMods": {
+              "gridBasicAttackBonus": 1
+            }
+          },
+          "skill": 80005011,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2305008,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "额外攻击",
+      "prerequisites": [
+        2130102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 6,
+      "description": "获得圣火术：对敌军施加敏捷豁免神术伤害，失败受伤，成功免伤。",
+      "effects": [
+        {
+          "skill": 80006011,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2150101,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "牧师祷训",
+      "tags": []
+    },
+    {
+      "classId": 6,
+      "description": "获得治愈真言，CD3，为生命最低的友军回复 1d8 + 等级生命，并驱散 1 个负面。",
+      "effects": [
+        {
+          "skill": 80006012,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2150102,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "治愈真言",
+      "tags": []
+    },
+    {
+      "classId": 6,
+      "description": "获得祝福术：选择前排或后排，使该排持续 2 回合获得攻击检定 +1 与豁免检定 +1。",
+      "effects": [
+        {
+          "skill": 80006015,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2150202,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "祝福基础",
+      "prerequisites": [
+        2150102
+      ],
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 6,
+      "description": "获得驱散亡灵主动。",
+      "effects": [
+        {
+          "skill": 80006016,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2150303,
+      "isSubclassCore": false,
+      "level": 3,
+      "name": "驱散基础",
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "T1",
+      "trunk": "T1"
+    },
+    {
+      "classId": 6,
+      "description": "获得援助术；祝福术额外为被选中一排提供 4 点临时生命。",
+      "effects": [
+        {
+          "skill": 80006103,
+          "type": "grant_skill"
+        },
+        {
+          "add": {
+            "blessTempHpFlat": 4
+          },
+          "skill": 80006015,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2306001,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "援助熟练",
+      "prerequisites": [],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 6,
+      "description": "驱散亡灵伤害额外 +1d8。",
+      "effects": [
+        {
+          "add": {
+            "bonusDamageDice": "1d8"
+          },
+          "skill": 80006016,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2306002,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "驱散熟练",
+      "prerequisites": [],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 6,
+      "description": "获得复苏祷文：你的神术治疗额外 +1d8。",
+      "effects": [
+        {
+          "skill": 80006104,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2306003,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "复苏基础",
+      "prerequisites": [
+        2150102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 6,
+      "description": "获得治疗专精：你的神术治疗再额外 +1d8。",
+      "effects": [
+        {
+          "skill": 80006106,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2306004,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "复苏精通",
+      "prerequisites": [
+        2306003
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "J"
+    },
+    {
+      "classId": 6,
+      "description": "获得祝福专精：祝福术额外使被选中一排获得 AC +2。",
+      "effects": [
+        {
+          "skill": 80006107,
+          "type": "grant_skill"
+        },
+        {
+          "add": {
+            "blessAcBonus": 2
+          },
+          "skill": 80006015,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2306005,
+      "isSubclassCore": false,
+      "level": 8,
+      "name": "祝福精通",
+      "prerequisites": [
+        2306001
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 6,
+      "description": "若目标生命低于 25%，则驱散亡灵可直接净化。",
+      "effects": [
+        {
+          "add": {
+            "executeThresholdPct": 25
+          },
+          "skill": 80006016,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2306006,
+      "isSubclassCore": true,
+      "level": 5,
+      "name": "驱散精通",
+      "prerequisites": [
+        2150303
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "high",
+      "treeSlot": "T2"
+    },
+    {
+      "classId": 6,
+      "description": "治愈真言额外治疗 2 名最低血友军，但只对主目标驱散 1 个负面。",
+      "effects": [
+        {
+          "add": {
+            "dispelOnlyPrimary": true,
+            "healLowestCount": 2
+          },
+          "skill": 80006012,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2306007,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "生命大师",
+      "prerequisites": [
+        2150102,
+        2306004
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 6,
+      "description": "获得裁断祷文：圣火术命中敌人后追加 1d6 光耀伤害。",
+      "effects": [
+        {
+          "skill": 80006102,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2306008,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "圣火熟练",
+      "prerequisites": [
+        2150101
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 6,
+      "description": "获得神术专精：圣火术命中敌人后再追加 1d6 光耀伤害。",
+      "effects": [
+        {
+          "skill": 80006105,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2306009,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "圣火精通",
+      "prerequisites": [
+        2306008
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "J"
+    },
+    {
+      "classId": 7,
+      "description": "获得火焰弹，对单体敌人造成火焰法术伤害。",
+      "effects": [
+        {
+          "skill": 80007001,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2170101,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "术士火焰训练",
+      "tags": []
+    },
+    {
+      "classId": 7,
+      "description": "火焰法术命中后附加燃烧；已燃烧目标只刷新持续时间，不重复叠层。",
+      "effects": [
+        {
+          "skill": 80007002,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2170102,
+      "isRoot": true,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "点燃基础",
+      "tags": [],
+      "treeSlot": "R"
+    },
+    {
+      "classId": 7,
+      "description": "获得灰烬爆燃，CD3，2d8 火焰；目标已点燃则额外 +1d8。",
+      "effects": [
+        {
+          "skill": 80007003,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2170301,
+      "isSubclassCore": false,
+      "level": 3,
+      "name": "爆燃基础",
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "T1",
+      "trunk": "T1"
+    },
+    {
+      "classId": 7,
+      "description": "获得烈焰风暴，CD5，对全体敌人造成火焰伤害；已点燃目标额外 +1d8 并延燃。",
+      "effects": [
+        {
+          "skill": 80007004,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2170501,
+      "isSubclassCore": true,
+      "level": 5,
+      "name": "风暴基础",
+      "tags": [],
+      "tier": "high",
+      "treeSlot": "T2",
+      "trunk": "T2"
+    },
+    {
+      "classId": 7,
+      "description": "基础火焰法术发射物 +1；燃烧持续 +1 回合。",
+      "effects": [
+        {
+          "add": {
+            "projectileCountDelta": 1
+          },
+          "skill": 80007001,
+          "type": "modify_skill"
+        },
+        {
+          "add": {
+            "dotDurationDelta": 1
+          },
+          "skill": 80007002,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2307001,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "点燃熟练",
+      "prerequisites": [
+        2170102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 7,
+      "description": "灰烬爆燃伤害 +1d6；命中后对相邻溅射 1d6。",
+      "effects": [
+        {
+          "add": {
+            "bonusDamageDice": "1d6",
+            "splashAdjacentDice": "1d6"
+          },
+          "skill": 80007003,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2307002,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "爆燃链接",
+      "prerequisites": [
+        2170301
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 7,
+      "description": "燃烧目标死亡时引爆 1d6 火焰对相邻目标；每回合最多触发 1 次。",
+      "effects": [
+        {
+          "add": {
+            "onKillExplodeDice": "1d6"
+          },
+          "skill": 80007002,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2307003,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "点燃精通",
+      "prerequisites": [
+        2307001
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "J"
+    },
+    {
+      "classId": 7,
+      "description": "烈焰风暴命中已点燃目标时额外 +1d6。",
+      "effects": [
+        {
+          "add": {
+            "bonusDamageDice": "1d6"
+          },
+          "skill": 80007004,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2307004,
+      "isSubclassCore": false,
+      "level": 7,
+      "name": "风暴熟练",
+      "prerequisites": [
+        2170501
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 7,
+      "description": "烈焰风暴 CD -1。",
+      "effects": [
+        {
+          "add": {
+            "cooldownDelta": -1
+          },
+          "skill": 80007004,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2307005,
+      "isSubclassCore": false,
+      "level": 8,
+      "name": "风暴回响",
+      "prerequisites": [
+        2170501
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 7,
+      "description": "火焰技能命中已点燃目标时本次 +1d4；同一技能结算只追加 1 次。",
+      "effects": [
+        {
+          "add": {
+            "vsBurningBonusDice": "1d4"
+          },
+          "skill": 80007001,
+          "type": "modify_skill"
+        },
+        {
+          "add": {
+            "vsBurningBonusDice": "1d4"
+          },
+          "skill": 80007003,
+          "type": "modify_skill"
+        },
+        {
+          "add": {
+            "vsBurningBonusDice": "1d4"
+          },
+          "skill": 80007004,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2307006,
+      "isSubclassCore": false,
+      "level": 7,
+      "name": "风暴精通",
+      "prerequisites": [
+        2307004
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 7,
+      "description": "烈焰风暴命中已点燃目标时额外 +1d4，并延长燃烧 1 回合；命中未点燃目标时仅负责点燃。",
+      "effects": [
+        {
+          "add": {
+            "ignoreDamageOnUnignited": true,
+            "vsBurningBonusDice": "1d4",
+            "vsBurningExtendDuration": 1
+          },
+          "skill": 80007004,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2307007,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "风暴大师",
+      "prerequisites": [
+        2307005
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 7,
+      "description": "灰烬爆燃 CD -1；命中已点燃目标时返还 1 次半伤火焰弹追击，每回合 1 次。",
+      "effects": [
+        {
+          "add": {
+            "cooldownDelta": -1,
+            "vsBurningFollowupHalfChargesPerRound": 1
+          },
+          "skill": 80007003,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2307008,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "爆燃大师",
+      "prerequisites": [
+        2170301,
+        2307003
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 8,
+      "description": "获得寒霜射线，对单体敌人造成冰霜法术伤害。",
+      "effects": [
+        {
+          "skill": 80008001,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2180101,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "法师寒霜训练",
+      "tags": []
+    },
+    {
+      "classId": 8,
+      "description": "寒霜法术命中后施加减速（降先攻）。",
+      "effects": [
+        {
+          "skill": 80008002,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2180102,
+      "isRoot": true,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "减速基础",
+      "tags": [],
+      "treeSlot": "R"
+    },
+    {
+      "classId": 8,
+      "description": "获得冻结新星，CD3，十字范围；减速目标转 FROZEN 1 回合，未减速施加减速。",
+      "effects": [
+        {
+          "skill": 80008003,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2180301,
+      "isSubclassCore": false,
+      "level": 3,
+      "name": "冻结基础",
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "T1",
+      "trunk": "T1"
+    },
+    {
+      "classId": 8,
+      "description": "获得暴风雪，CD5，全体冰系基础伤害；命中减速目标额外 +1d8 并刷新减速。",
+      "effects": [
+        {
+          "skill": 80008004,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2180501,
+      "isSubclassCore": true,
+      "level": 5,
+      "name": "暴风基础",
+      "tags": [],
+      "tier": "high",
+      "treeSlot": "T2",
+      "trunk": "T2"
+    },
+    {
+      "classId": 8,
+      "description": "减速持续 +1 回合。",
+      "effects": [
+        {
+          "add": {
+            "dotDurationDelta": 1
+          },
+          "skill": 80008002,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2308001,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "减速熟练",
+      "prerequisites": [
+        2180102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 8,
+      "description": "施法后获得 4 点临时生命，每场最多 2 次。",
+      "effects": [
+        {
+          "add": {
+            "onCastShield": 4,
+            "onCastShieldCharges": 2
+          },
+          "skill": 80008001,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2308002,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "减速冰甲",
+      "prerequisites": [
+        2180102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 8,
+      "description": "对减速目标命中额外 +1d4。",
+      "effects": [
+        {
+          "add": {
+            "vsFrostBonusDice": "1d4"
+          },
+          "skill": 80008001,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2308003,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "减速精通",
+      "prerequisites": [
+        2180102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 8,
+      "description": "冻结新星伤害 +1d8。",
+      "effects": [
+        {
+          "add": {
+            "bonusDamageDice": "1d8"
+          },
+          "skill": 80008003,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2308004,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "冻结熟练",
+      "prerequisites": [
+        2180301
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 8,
+      "description": "冻结新星 AOE 半径 +1。",
+      "effects": [
+        {
+          "add": {
+            "aoeRadiusDelta": 1
+          },
+          "skill": 80008003,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2308005,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "冻结扩张",
+      "prerequisites": [
+        2180301
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 8,
+      "description": "冻结新星 CD -1。",
+      "effects": [
+        {
+          "add": {
+            "cooldownDelta": -1
+          },
+          "skill": 80008003,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2308006,
+      "isSubclassCore": false,
+      "level": 7,
+      "name": "冻结咒术",
+      "prerequisites": [
+        2308001
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 8,
+      "description": "暴风雪 CD -1。",
+      "effects": [
+        {
+          "add": {
+            "cooldownDelta": -1
+          },
+          "skill": 80008004,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2308007,
+      "isSubclassCore": false,
+      "level": 7,
+      "name": "暴风回返",
+      "prerequisites": [
+        2180501
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 8,
+      "description": "冻结新星与暴风雪命中 FROZEN 目标时再 +1d4；不对单纯减速目标生效。",
+      "effects": [
+        {
+          "add": {
+            "vsFrozenBonusDice": "1d4"
+          },
+          "skill": 80008003,
+          "type": "modify_skill"
+        },
+        {
+          "add": {
+            "vsFrozenBonusDice": "1d4"
+          },
+          "skill": 80008004,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2308008,
+      "isSubclassCore": false,
+      "level": 8,
+      "name": "冻结精通",
+      "prerequisites": [
+        2180301,
+        2180501
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 8,
+      "description": "冰系技能对减速 / 冻结目标 hit +1、伤害 +1d4；寒霜射线命中冻结目标时刷新减速。",
+      "effects": [
+        {
+          "add": {
+            "refreshFrostOnFrozenHit": true,
+            "vsFrostBonusDice": "1d4",
+            "vsFrostBonusHit": 1
+          },
+          "skill": 80008001,
+          "type": "modify_skill"
+        },
+        {
+          "add": {
+            "vsFrostBonusDice": "1d4",
+            "vsFrostBonusHit": 1
+          },
+          "skill": 80008003,
+          "type": "modify_skill"
+        },
+        {
+          "add": {
+            "vsFrostBonusDice": "1d4",
+            "vsFrostBonusHit": 1
+          },
+          "skill": 80008004,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2308009,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "减速大师",
+      "prerequisites": [
+        2180102,
+        2308008
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 8,
+      "description": "暴风雪命中已 FROZEN 目标时延长 1 回合；同一目标总冻结持续不超过 2 回合。",
+      "effects": [
+        {
+          "add": {
+            "vsFrozenExtendCap": 2,
+            "vsFrozenExtendDuration": 1
+          },
+          "skill": 80008004,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2308010,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "冻结大师",
+      "prerequisites": [
+        2180501,
+        2308008,
+        2308007
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 9,
+      "description": "获得邪能冲击，对单体敌人造成雷电法术伤害。",
+      "effects": [
+        {
+          "skill": 80009001,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2190101,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "邪术师雷霆训练",
+      "tags": []
+    },
+    {
+      "classId": 9,
+      "description": "邪能冲击命中后附加印记；本回合首次对带印记目标伤害 +1d6。",
+      "effects": [
+        {
+          "skill": 80009002,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2190102,
+      "isRoot": true,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "印记基础",
+      "tags": [],
+      "treeSlot": "R"
+    },
+    {
+      "classId": 9,
+      "description": "获得雷链，CD3，对目标造成雷电伤害并额外弹射 1 名敌人；带印记优先。",
+      "effects": [
+        {
+          "skill": 80009003,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2190301,
+      "isSubclassCore": false,
+      "level": 3,
+      "name": "雷链基础",
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "T1",
+      "trunk": "T1"
+    },
+    {
+      "classId": 9,
+      "description": "获得雷暴，CD5，对全体敌人造成雷电伤害；带印记目标额外 +1d8 并清印记。",
+      "effects": [
+        {
+          "skill": 80009004,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2190501,
+      "isSubclassCore": true,
+      "level": 5,
+      "name": "雷暴基础",
+      "tags": [],
+      "tier": "high",
+      "treeSlot": "T2",
+      "trunk": "T2"
+    },
+    {
+      "classId": 9,
+      "description": "印记额外伤害 +1d6。",
+      "effects": [
+        {
+          "add": {
+            "markBonusDice": "1d6"
+          },
+          "skill": 80009002,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2309001,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "印记熟练",
+      "prerequisites": [
+        2190102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 9,
+      "description": "每回合可对 2 个目标分别上印记。",
+      "effects": [
+        {
+          "add": {
+            "markRecastPerRound": 2
+          },
+          "skill": 80009002,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2309002,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "印记加深",
+      "prerequisites": [
+        2190102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 9,
+      "description": "雷链额外弹射 1 次。",
+      "effects": [
+        {
+          "add": {
+            "chainCountDelta": 1
+          },
+          "skill": 80009003,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2309003,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "雷链熟练",
+      "prerequisites": [
+        2190301
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 9,
+      "description": "雷链最后一跳若命中带印记目标，额外 +1d6。",
+      "effects": [
+        {
+          "add": {
+            "lastHopBonusDice": "1d6"
+          },
+          "skill": 80009003,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2309004,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "雷链残响",
+      "prerequisites": [
+        2190301
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 9,
+      "description": "雷链命中带印记目标后该印记持续 +1 回合。",
+      "effects": [
+        {
+          "add": {
+            "onHitMarkDurationDelta": 1
+          },
+          "skill": 80009003,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2309005,
+      "isSubclassCore": false,
+      "level": 7,
+      "name": "雷链精通",
+      "prerequisites": [
+        2309003
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 9,
+      "description": "雷暴 CD -1。",
+      "effects": [
+        {
+          "add": {
+            "cooldownDelta": -1
+          },
+          "skill": 80009004,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2309006,
+      "isSubclassCore": false,
+      "level": 7,
+      "name": "雷暴回响",
+      "prerequisites": [
+        2190501
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 9,
+      "description": "每回合可兑现 2 次印记，但同一目标每回合最多兑现 1 次。",
+      "effects": [
+        {
+          "add": {
+            "markPayoutPerRound": 2
+          },
+          "skill": 80009002,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2309007,
+      "isSubclassCore": false,
+      "level": 8,
+      "name": "印记精通",
+      "prerequisites": [
+        2309002
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 9,
+      "description": "雷链优先弹向带印记目标；首段若命中带印记目标，额外 +1d8；总弹射段数仍受全局上限约束。",
+      "effects": [
+        {
+          "add": {
+            "firstHopVsMarkBonusDice": "1d8",
+            "prioritizeMarkedTargets": true
+          },
+          "skill": 80009003,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2309008,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "雷链大师",
+      "prerequisites": [
+        2190301,
+        2309005,
+        2309004
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 9,
+      "description": "雷暴命中带印记目标后，额外产生 1 次半伤雷击弹射；单次雷暴最多追加 1 次。",
+      "effects": [
+        {
+          "add": {
+            "onMarkHitChainHalf": 1,
+            "onMarkHitChainHalfPerCast": 1
+          },
+          "skill": 80009004,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2309009,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "雷暴大师",
+      "prerequisites": [
+        2190501,
+        2309007,
+        2309006
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 10,
+      "description": "获得狂斧劈砍，对单体敌人进行一次标准近战武器攻击。",
+      "effects": [
+        {
+          "skill": 80010011,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2200101,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "野蛮人训练",
+      "tags": []
+    },
+    {
+      "classId": 10,
+      "description": "攻击或受击触发狂暴：每场 1 次，期间物理减伤 -2 且伤害 +2。",
+      "effects": [
+        {
+          "skill": 80010101,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2200102,
+      "isRoot": true,
+      "isSubclassCore": false,
+      "level": 1,
+      "name": "狂暴基础",
+      "tags": [],
+      "treeSlot": "R"
+    },
+    {
+      "classId": 10,
+      "description": "获得重击，CD2，对当前目标发动一次强化近战攻击：自身 AC -2，暴击范围翻倍，且力量加值翻倍。",
+      "effects": [
+        {
+          "skill": 80010013,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2200301,
+      "isSubclassCore": false,
+      "level": 3,
+      "name": "重击基础",
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "T1",
+      "trunk": "T1"
+    },
+    {
+      "classId": 10,
+      "description": "取消狂暴每场 1 次限制。",
+      "effects": [
+        {
+          "skill": 80010103,
+          "type": "grant_skill"
+        }
+      ],
+      "id": 2200501,
+      "isSubclassCore": true,
+      "level": 5,
+      "name": "狂暴精通",
+      "tags": [],
+      "tier": "high",
+      "treeSlot": "T2",
+      "trunk": "T2"
+    },
+    {
+      "classId": 10,
+      "description": "狂暴持续时间 +1 回合。",
+      "effects": [
+        {
+          "add": {
+            "rageDurationDelta": 1
+          },
+          "skill": 80010101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2310001,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "狂暴延续",
+      "prerequisites": [
+        2200102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 10,
+      "description": "每次进入狂暴时回复 1d6 生命。",
+      "effects": [
+        {
+          "add": {
+            "onRageEnterHealDice": "1d6"
+          },
+          "skill": 80010101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2310002,
+      "isSubclassCore": false,
+      "level": 2,
+      "name": "狂暴恢复",
+      "prerequisites": [
+        2200102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "small",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 10,
+      "description": "重击自损破绽由 AC -2 降为 AC -1。",
+      "effects": [
+        {
+          "add": {
+            "acPenaltyDelta": -1
+          },
+          "skill": 80010013,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2310003,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "重击熟练",
+      "prerequisites": [
+        2200301
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 10,
+      "description": "重击 CD -1。",
+      "effects": [
+        {
+          "add": {
+            "cooldownDelta": -1
+          },
+          "skill": 80010013,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2310004,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "重击回转",
+      "prerequisites": [
+        2200301
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    },
+    {
+      "classId": 10,
+      "description": "重击额外对 1 名前排目标造成完整重击。",
+      "effects": [
+        {
+          "add": {
+            "frontRowSplitTargets": 2
+          },
+          "skill": 80010013,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2310005,
+      "isSubclassCore": false,
+      "level": 7,
+      "name": "顺劈斩",
+      "prerequisites": [
+        2310003
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 10,
+      "description": "狂暴期间击杀回复 1d8 生命。",
+      "effects": [
+        {
+          "add": {
+            "onKillHealDice": "1d8"
+          },
+          "skill": 80010101,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2310006,
+      "isSubclassCore": false,
+      "level": 8,
+      "name": "嗜血精通",
+      "prerequisites": [
+        2310002
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "J"
+    },
+    {
+      "classId": 10,
+      "description": "顺劈斩额外目标 +1。",
+      "effects": [
+        {
+          "add": {
+            "frontRowSplitDelta": 1
+          },
+          "skill": 80010013,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2310007,
+      "isCapstone": true,
+      "isSubclassCore": false,
+      "level": 10,
+      "name": "顺劈斩目标+1",
+      "prerequisites": [
+        2200301,
+        2310004,
+        2310005
+      ],
+      "requireAllPrerequisites": true,
+      "tags": [],
+      "treeSlot": "C"
+    },
+    {
+      "classId": 10,
+      "description": "格子战中，每回合可多移动 1 格。",
+      "effects": [
+        {
+          "add": {
+            "classMods": {
+              "gridMovementBonus": 1
+            }
+          },
+          "skill": 80010011,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2310008,
+      "isSubclassCore": false,
+      "level": 4,
+      "name": "快速移动",
+      "prerequisites": [
+        2200102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "tier": "medium",
+      "treeSlot": "B"
+    },
+    {
+      "classId": 10,
+      "description": "格子战中，普通攻击动作追加 1 次狂斧劈砍。",
+      "effects": [
+        {
+          "add": {
+            "classMods": {
+              "gridBasicAttackBonus": 1
+            }
+          },
+          "skill": 80010011,
+          "type": "modify_skill"
+        }
+      ],
+      "id": 2310009,
+      "isSubclassCore": false,
+      "level": 6,
+      "name": "额外攻击",
+      "prerequisites": [
+        2200102
+      ],
+      "requireAllPrerequisites": false,
+      "tags": [],
+      "treeSlot": "B"
+    }
+  ],
+  "formations": {
+    "601001": {
+      "backSlots": 2,
+      "code": "front2_back1",
+      "frontSlots": 2,
+      "id": 601001,
+      "maxSameEnemy": 2,
+      "name": "2 Front 1 Back",
+      "waveUnitCap": 4
+    },
+    "601002": {
+      "backSlots": 2,
+      "code": "front2_back2",
+      "frontSlots": 2,
+      "id": 601002,
+      "maxSameEnemy": 2,
+      "name": "2 Front 2 Back",
+      "waveUnitCap": 4
+    },
+    "601003": {
+      "backSlots": 1,
+      "code": "front3_back1",
+      "frontSlots": 3,
+      "id": 601003,
+      "maxSameEnemy": 2,
+      "name": "3 Front 1 Back",
+      "waveUnitCap": 4
+    },
+    "601101": {
+      "backSlots": 2,
+      "code": "elite_front2_back2",
+      "frontSlots": 2,
+      "id": 601101,
+      "maxSameEnemy": 2,
+      "name": "Elite 2 Front 2 Back",
+      "waveUnitCap": 4
+    },
+    "601102": {
+      "backSlots": 2,
+      "code": "elite_front2_back1",
+      "frontSlots": 2,
+      "id": 601102,
+      "maxSameEnemy": 2,
+      "name": "Elite 2 Front 1 Back",
+      "waveUnitCap": 4
+    },
+    "601201": {
+      "backSlots": 2,
+      "code": "boss_front2_back2",
+      "frontSlots": 2,
+      "guardCountMax": 1,
+      "guardCountMin": 1,
+      "id": 601201,
+      "maxSameEnemy": 2,
+      "name": "Boss 2 Front 2 Back",
+      "requireBoss": true,
+      "waveUnitCap": 4
+    },
+    "601202": {
+      "backSlots": 2,
+      "code": "boss_front3_back2",
+      "frontSlots": 2,
+      "guardCountMax": 1,
+      "guardCountMin": 1,
+      "id": 601202,
+      "maxSameEnemy": 2,
+      "name": "Boss 3 Front 2 Back",
+      "requireBoss": true,
+      "waveUnitCap": 4
+    },
+    "601203": {
+      "backSlots": 1,
+      "code": "boss_front1_back1_soft",
+      "frontSlots": 1,
+      "guardCountMax": 1,
+      "guardCountMin": 1,
+      "id": 601203,
+      "maxSameEnemy": 2,
+      "name": "Boss 1 Front 1 Back Soft",
+      "requireBoss": true,
+      "waveUnitCap": 4
+    }
+  },
+  "goods": {
+    "101001": {
+      "goodsType": "equipment",
+      "id": 101001,
+      "price": 68,
+      "rarity": "common",
+      "refId": 101001
+    },
+    "101002": {
+      "goodsType": "equipment",
+      "id": 101002,
+      "price": 76,
+      "rarity": "common",
+      "refId": 101002
+    },
+    "101003": {
+      "goodsType": "equipment",
+      "id": 101003,
+      "price": 90,
+      "rarity": "rare",
+      "refId": 101003
+    },
+    "101004": {
+      "goodsType": "equipment",
+      "id": 101004,
+      "price": 82,
+      "rarity": "rare",
+      "refId": 101004
+    },
+    "101005": {
+      "goodsType": "equipment",
+      "id": 101005,
+      "price": 94,
+      "rarity": "rare",
+      "refId": 101005
+    },
+    "101006": {
+      "goodsType": "equipment",
+      "id": 101006,
+      "price": 88,
+      "rarity": "rare",
+      "refId": 101006
+    },
+    "101007": {
+      "goodsType": "equipment",
+      "id": 101007,
+      "price": 126,
+      "rarity": "boss",
+      "refId": 101007
+    },
+    "101008": {
+      "goodsType": "equipment",
+      "id": 101008,
+      "price": 132,
+      "rarity": "boss",
+      "refId": 101008
+    },
+    "101009": {
+      "code": "team_heal_30",
+      "goodsType": "service",
+      "id": 101009,
+      "payload": {
+        "effectType": "team_heal_pct",
+        "value": 0.3
+      },
+      "price": 28,
+      "rarity": "common"
+    },
+    "101010": {
+      "code": "revive_scroll",
+      "goodsType": "service",
+      "id": 101010,
+      "payload": {
+        "effectType": "revive_one",
+        "healPct": 0.5
+      },
+      "price": 0,
+      "rarity": "rare"
+    },
+    "101011": {
+      "code": "remove_one_curse",
+      "goodsType": "service",
+      "id": 101011,
+      "payload": {
+        "effectType": "remove_one_curse"
+      },
+      "price": 36,
+      "rarity": "common"
+    }
+  },
+  "groups": {
+    "101001": {
+      "back": [
+        910008,
+        910012
+      ],
+      "code": "frontier_scouts_opening",
+      "elite": [],
+      "front": [
+        910002,
+        910001,
+        910001
+      ],
+      "guards": [],
+      "id": 101001,
+      "name": "边境侦察队"
+    },
+    "101002": {
+      "back": [
+        910008,
+        910008
+      ],
+      "code": "snowfield_ambush_opening",
+      "elite": [],
+      "front": [
+        910001,
+        910001,
+        910001
+      ],
+      "guards": [],
+      "id": 101002,
+      "name": "雪原伏击"
+    },
+    "101003": {
+      "back": [
+        910001,
+        910008
+      ],
+      "code": "collapsed_bridge_opening",
+      "elite": [],
+      "front": [
+        910002,
+        910001,
+        910001,
+        910001
+      ],
+      "guards": [],
+      "id": 101003,
+      "name": "断桥遭遇"
+    },
+    "101005": {
+      "back": [
+        910013,
+        910013
+      ],
+      "code": "skeleton_watch_opening",
+      "elite": [],
+      "front": [
+        910004
+      ],
+      "guards": [],
+      "id": 101005,
+      "name": "骷髅卫所守军"
+    },
+    "101006": {
+      "back": [
+        910013,
+        910016
+      ],
+      "code": "shadow_altar_opening",
+      "elite": [],
+      "front": [
+        910014
+      ],
+      "guards": [],
+      "id": 101006,
+      "name": "暗影祭坛守军"
+    },
+    "101101": {
+      "back": [
+        910008,
+        910001
+      ],
+      "code": "bone_patrol_opening",
+      "elite": [],
+      "front": [
+        910004,
+        910001
+      ],
+      "guards": [],
+      "id": 101101,
+      "name": "骸骨巡逻队"
+    },
+    "101102": {
+      "back": [
+        910009,
+        910008
+      ],
+      "code": "dark_cabal_opening",
+      "elite": [],
+      "front": [
+        910002,
+        910001
+      ],
+      "guards": [],
+      "id": 101102,
+      "name": "暗影秘团"
+    },
+    "101103": {
+      "back": [
+        910008,
+        910008
+      ],
+      "code": "frostbite_raid_opening",
+      "elite": [],
+      "front": [
+        910001,
+        910001,
+        910001
+      ],
+      "guards": [],
+      "id": 101103,
+      "name": "霜咬突袭"
+    },
+    "101104": {
+      "back": [
+        910008,
+        910008
+      ],
+      "code": "ember_ambush_opening",
+      "elite": [],
+      "front": [
+        910001,
+        910001,
+        910001
+      ],
+      "guards": [],
+      "id": 101104,
+      "name": "余烬伏兵"
+    },
+    "101201": {
+      "back": [
+        910008,
+        910009
+      ],
+      "code": "frozen_gate_opening",
+      "elite": [],
+      "front": [
+        910002,
+        910001
+      ],
+      "guards": [],
+      "id": 101201,
+      "name": "冰封关隘"
+    },
+    "201001": {
+      "back": [
+        910001
+      ],
+      "code": "frontier_scouts_wave_2",
+      "elite": [],
+      "front": [
+        910001
+      ],
+      "guards": [],
+      "id": 201001,
+      "name": "边境侦察队第2波"
+    },
+    "201002": {
+      "back": [
+        910002
+      ],
+      "code": "snowfield_ambush_wave_2",
+      "elite": [],
+      "front": [
+        910001
+      ],
+      "guards": [],
+      "id": 201002,
+      "name": "雪原伏击第2波"
+    },
+    "201003": {
+      "back": [
+        910001
+      ],
+      "code": "collapsed_bridge_wave_2",
+      "elite": [],
+      "front": [
+        910001
+      ],
+      "guards": [],
+      "id": 201003,
+      "name": "断桥遭遇第2波"
+    },
+    "201004": {
+      "back": [],
+      "code": "collapsed_bridge_wave_3",
+      "elite": [],
+      "front": [
+        910001
+      ],
+      "guards": [],
+      "id": 201004,
+      "name": "断桥遭遇第3波"
+    },
+    "201101": {
+      "back": [
+        910008
+      ],
+      "code": "bone_patrol_wave_2",
+      "elite": [],
+      "front": [
+        910001
+      ],
+      "guards": [],
+      "id": 201101,
+      "name": "骸骨巡逻队第2波"
+    },
+    "201102": {
+      "back": [
+        910009
+      ],
+      "code": "dark_cabal_wave_2",
+      "elite": [],
+      "front": [
+        910003
+      ],
+      "guards": [],
+      "id": 201102,
+      "name": "暗影秘团第2波"
+    },
+    "201103": {
+      "back": [
+        910002
+      ],
+      "code": "frostbite_raid_wave_2",
+      "elite": [],
+      "front": [
+        910001
+      ],
+      "guards": [],
+      "id": 201103,
+      "name": "霜咬突袭第2波"
+    },
+    "201104": {
+      "back": [
+        910001
+      ],
+      "code": "ember_ambush_wave_2",
+      "elite": [],
+      "front": [
+        910001
+      ],
+      "guards": [],
+      "id": 201104,
+      "name": "余烬伏兵第2波"
+    },
+    "201201": {
+      "back": [],
+      "boss": 910006,
+      "code": "frozen_gate_wave_2",
+      "elite": [],
+      "front": [],
+      "guards": [],
+      "id": 201201,
+      "name": "冰封关隘第2波"
+    }
+  },
+  "pickPools": {
+    "701001": {
+      "entries": [
+        {
+          "enemyId": 910001,
+          "weight": 55
+        },
+        {
+          "enemyId": 910012,
+          "weight": 25
+        },
+        {
+          "enemyId": 910009,
+          "weight": 20
+        }
+      ],
+      "id": 701001
+    },
+    "701002": {
+      "entries": [
+        {
+          "enemyId": 910012,
+          "weight": 35
+        },
+        {
+          "enemyId": 910009,
+          "weight": 30
+        },
+        {
+          "enemyId": 910001,
+          "weight": 20
+        },
+        {
+          "enemyId": 910002,
+          "weight": 15
+        }
+      ],
+      "id": 701002
+    },
+    "701003": {
+      "entries": [
+        {
+          "enemyId": 910002,
+          "weight": 35
+        },
+        {
+          "enemyId": 910008,
+          "weight": 30
+        },
+        {
+          "enemyId": 910013,
+          "weight": 20
+        },
+        {
+          "enemyId": 910001,
+          "weight": 15
+        }
+      ],
+      "id": 701003
+    },
+    "701004": {
+      "entries": [
+        {
+          "enemyId": 910003,
+          "weight": 25
+        },
+        {
+          "enemyId": 910004,
+          "weight": 25
+        },
+        {
+          "enemyId": 910010,
+          "weight": 20
+        },
+        {
+          "enemyId": 910014,
+          "weight": 30
+        }
+      ],
+      "id": 701004
+    },
+    "701005": {
+      "entries": [
+        {
+          "enemyId": 910008,
+          "weight": 30
+        },
+        {
+          "enemyId": 910002,
+          "weight": 30
+        },
+        {
+          "enemyId": 910009,
+          "weight": 20
+        },
+        {
+          "enemyId": 910012,
+          "weight": 20
+        }
+      ],
+      "id": 701005
+    },
+    "701006": {
+      "entries": [
+        {
+          "enemyId": 910013,
+          "weight": 20
+        },
+        {
+          "enemyId": 910016,
+          "weight": 25
+        },
+        {
+          "enemyId": 910014,
+          "weight": 25
+        },
+        {
+          "enemyId": 910005,
+          "weight": 15
+        },
+        {
+          "enemyId": 910011,
+          "weight": 15
+        }
+      ],
+      "id": 701006
+    },
+    "701007": {
+      "entries": [
+        {
+          "enemyId": 910014,
+          "weight": 35
+        },
+        {
+          "enemyId": 910010,
+          "weight": 30
+        },
+        {
+          "enemyId": 910016,
+          "weight": 20
+        },
+        {
+          "enemyId": 910004,
+          "weight": 15
+        }
+      ],
+      "id": 701007
+    },
+    "701008": {
+      "entries": [
+        {
+          "enemyId": 910016,
+          "weight": 30
+        },
+        {
+          "enemyId": 910014,
+          "weight": 25
+        },
+        {
+          "enemyId": 910011,
+          "weight": 15
+        },
+        {
+          "enemyId": 910005,
+          "weight": 10
+        },
+        {
+          "enemyId": 910015,
+          "weight": 10
+        }
+      ],
+      "id": 701008
+    },
+    "701009": {
+      "entries": [
+        {
+          "enemyId": 910003,
+          "weight": 30
+        },
+        {
+          "enemyId": 910004,
+          "weight": 30
+        },
+        {
+          "enemyId": 910002,
+          "weight": 20
+        },
+        {
+          "enemyId": 910008,
+          "weight": 20
+        }
+      ],
+      "id": 701009
+    },
+    "701010": {
+      "entries": [
+        {
+          "enemyId": 910004,
+          "weight": 30
+        },
+        {
+          "enemyId": 910003,
+          "weight": 30
+        },
+        {
+          "enemyId": 910013,
+          "weight": 20
+        },
+        {
+          "enemyId": 910014,
+          "weight": 12
+        },
+        {
+          "enemyId": 910010,
+          "weight": 8
+        }
+      ],
+      "id": 701010
+    },
+    "701011": {
+      "entries": [
+        {
+          "enemyId": 910014,
+          "weight": 30
+        },
+        {
+          "enemyId": 910010,
+          "weight": 25
+        },
+        {
+          "enemyId": 910016,
+          "weight": 20
+        },
+        {
+          "enemyId": 910004,
+          "weight": 15
+        },
+        {
+          "enemyId": 910003,
+          "weight": 10
+        }
+      ],
+      "id": 701011
+    },
+    "701201": {
+      "entries": [
+        {
+          "enemyId": 910006,
+          "weight": 100
+        }
+      ],
+      "id": 701201
+    },
+    "701202": {
+      "entries": [
+        {
+          "enemyId": 910010,
+          "weight": 30
+        },
+        {
+          "enemyId": 910014,
+          "weight": 30
+        },
+        {
+          "enemyId": 910004,
+          "weight": 20
+        },
+        {
+          "enemyId": 910008,
+          "weight": 20
+        }
+      ],
+      "id": 701202
+    },
+    "701203": {
+      "entries": [
+        {
+          "enemyId": 910014,
+          "weight": 30
+        },
+        {
+          "enemyId": 910010,
+          "weight": 25
+        },
+        {
+          "enemyId": 910016,
+          "weight": 25
+        },
+        {
+          "enemyId": 910004,
+          "weight": 20
+        }
+      ],
+      "id": 701203
+    },
+    "701204": {
+      "entries": [
+        {
+          "enemyId": 910013,
+          "weight": 35
+        },
+        {
+          "enemyId": 910008,
+          "weight": 30
+        },
+        {
+          "enemyId": 910012,
+          "weight": 20
+        },
+        {
+          "enemyId": 910009,
+          "weight": 15
+        }
+      ],
+      "id": 701204
+    },
+    "702001": {
+      "entries": [
+        {
+          "enemyId": 910003,
+          "weight": 25
+        },
+        {
+          "enemyId": 910010,
+          "weight": 25
+        },
+        {
+          "enemyId": 910004,
+          "weight": 20
+        },
+        {
+          "enemyId": 910014,
+          "weight": 30
+        }
+      ],
+      "id": 702001
+    },
+    "702002": {
+      "entries": [
+        {
+          "enemyId": 910008,
+          "weight": 20
+        },
+        {
+          "enemyId": 910009,
+          "weight": 20
+        },
+        {
+          "enemyId": 910012,
+          "weight": 20
+        },
+        {
+          "enemyId": 910013,
+          "weight": 25
+        },
+        {
+          "enemyId": 910016,
+          "weight": 15
+        }
+      ],
+      "id": 702002
+    },
+    "702003": {
+      "entries": [
+        {
+          "enemyId": 910015,
+          "weight": 15
+        },
+        {
+          "enemyId": 910010,
+          "weight": 30
+        },
+        {
+          "enemyId": 910014,
+          "weight": 35
+        },
+        {
+          "enemyId": 910011,
+          "weight": 20
+        }
+      ],
+      "id": 702003
+    },
+    "702004": {
+      "entries": [
+        {
+          "enemyId": 910016,
+          "weight": 40
+        },
+        {
+          "enemyId": 910013,
+          "weight": 30
+        },
+        {
+          "enemyId": 910009,
+          "weight": 20
+        },
+        {
+          "enemyId": 910012,
+          "weight": 10
+        }
+      ],
+      "id": 702004
+    },
+    "702201": {
+      "entries": [
+        {
+          "enemyId": 910006,
+          "weight": 100
+        }
+      ],
+      "id": 702201
+    },
+    "702202": {
+      "entries": [
+        {
+          "enemyId": 910015,
+          "weight": 30
+        },
+        {
+          "enemyId": 910011,
+          "weight": 25
+        },
+        {
+          "enemyId": 910010,
+          "weight": 20
+        },
+        {
+          "enemyId": 910014,
+          "weight": 25
+        }
+      ],
+      "id": 702202
+    },
+    "702203": {
+      "entries": [
+        {
+          "enemyId": 910016,
+          "weight": 35
+        },
+        {
+          "enemyId": 910005,
+          "weight": 25
+        },
+        {
+          "enemyId": 910013,
+          "weight": 20
+        },
+        {
+          "enemyId": 910012,
+          "weight": 20
+        }
+      ],
+      "id": 702203
+    },
+    "702204": {
+      "entries": [
+        {
+          "enemyId": 910010,
+          "weight": 45
+        },
+        {
+          "enemyId": 910014,
+          "weight": 45
+        },
+        {
+          "enemyId": 910015,
+          "weight": 10
+        }
+      ],
+      "id": 702204
+    },
+    "702205": {
+      "entries": [
+        {
+          "enemyId": 910016,
+          "weight": 45
+        },
+        {
+          "enemyId": 910013,
+          "weight": 35
+        },
+        {
+          "enemyId": 910009,
+          "weight": 20
+        }
+      ],
+      "id": 702205
+    },
+    "703001": {
+      "entries": [
+        {
+          "enemyId": 910003,
+          "weight": 20
+        },
+        {
+          "enemyId": 910010,
+          "weight": 25
+        },
+        {
+          "enemyId": 910011,
+          "weight": 25
+        },
+        {
+          "enemyId": 910014,
+          "weight": 30
+        }
+      ],
+      "id": 703001
+    },
+    "703002": {
+      "entries": [
+        {
+          "enemyId": 910005,
+          "weight": 45
+        },
+        {
+          "enemyId": 910016,
+          "weight": 55
+        }
+      ],
+      "id": 703002
+    },
+    "703003": {
+      "entries": [
+        {
+          "enemyId": 910015,
+          "weight": 35
+        },
+        {
+          "enemyId": 910011,
+          "weight": 30
+        },
+        {
+          "enemyId": 910016,
+          "weight": 20
+        },
+        {
+          "enemyId": 910005,
+          "weight": 15
+        }
+      ],
+      "id": 703003
+    },
+    "703004": {
+      "entries": [
+        {
+          "enemyId": 910005,
+          "weight": 45
+        },
+        {
+          "enemyId": 910016,
+          "weight": 55
+        }
+      ],
+      "id": 703004
+    },
+    "703201": {
+      "entries": [
+        {
+          "enemyId": 910007,
+          "weight": 75
+        },
+        {
+          "enemyId": 910006,
+          "weight": 25
+        }
+      ],
+      "id": 703201
+    },
+    "703202": {
+      "entries": [
+        {
+          "enemyId": 910015,
+          "weight": 25
+        },
+        {
+          "enemyId": 910011,
+          "weight": 30
+        },
+        {
+          "enemyId": 910010,
+          "weight": 20
+        },
+        {
+          "enemyId": 910014,
+          "weight": 25
+        }
+      ],
+      "id": 703202
+    },
+    "703203": {
+      "entries": [
+        {
+          "enemyId": 910016,
+          "weight": 40
+        },
+        {
+          "enemyId": 910005,
+          "weight": 25
+        },
+        {
+          "enemyId": 910013,
+          "weight": 20
+        },
+        {
+          "enemyId": 910012,
+          "weight": 15
+        }
+      ],
+      "id": 703203
+    }
+  },
+  "shops": {
+    "101001": {
+      "chapterId": 101,
+      "code": "ash_merchant",
+      "id": 101001,
+      "maxRefresh": 3,
+      "name": "灰烬商人",
+      "refreshCost": 18,
+      "stock": [
+        101001,
+        101002,
+        101003,
+        101004,
+        101005,
+        101006,
+        101007,
+        101008,
+        101009,
+        101010,
+        101011
+      ]
+    }
+  },
+  "thresholds": [
+    0,
+    150,
+    450,
+    1350,
+    3250,
+    7000,
+    11500,
+    17000,
+    24000,
+    32000,
+    42500,
+    50000,
+    60000,
+    70000,
+    82500,
+    97500,
+    112500,
+    132500,
+    152500,
+    177500
+  ],
+  "wavePools": {
+    "401001": {
+      "entries": [
+        {
+          "templateId": 501001,
+          "weight": 100
+        }
+      ],
+      "id": 401001
+    },
+    "401002": {
+      "entries": [
+        {
+          "templateId": 501006,
+          "weight": 100
+        }
+      ],
+      "id": 401002
+    },
+    "401003": {
+      "entries": [
+        {
+          "templateId": 501003,
+          "weight": 100
+        }
+      ],
+      "id": 401003
+    },
+    "401004": {
+      "entries": [
+        {
+          "templateId": 501010,
+          "weight": 100
+        }
+      ],
+      "id": 401004
+    },
+    "401101": {
+      "entries": [
+        {
+          "templateId": 501107,
+          "weight": 85
+        },
+        {
+          "templateId": 501103,
+          "weight": 15
+        }
+      ],
+      "id": 401101
+    },
+    "401102": {
+      "entries": [
+        {
+          "templateId": 501107,
+          "weight": 35
+        },
+        {
+          "templateId": 501108,
+          "weight": 65
+        }
+      ],
+      "id": 401102
+    },
+    "401201": {
+      "entries": [
+        {
+          "templateId": 501109,
+          "weight": 75
+        },
+        {
+          "templateId": 501203,
+          "weight": 25
+        }
+      ],
+      "id": 401201
+    },
+    "402001": {
+      "entries": [
+        {
+          "templateId": 502001,
+          "weight": 100
+        }
+      ],
+      "id": 402001
+    },
+    "402002": {
+      "entries": [
+        {
+          "templateId": 502002,
+          "weight": 100
+        }
+      ],
+      "id": 402002
+    },
+    "402003": {
+      "entries": [
+        {
+          "templateId": 502003,
+          "weight": 45
+        },
+        {
+          "templateId": 502004,
+          "weight": 55
+        }
+      ],
+      "id": 402003
+    },
+    "402101": {
+      "entries": [
+        {
+          "templateId": 502101,
+          "weight": 55
+        },
+        {
+          "templateId": 502102,
+          "weight": 45
+        }
+      ],
+      "id": 402101
+    },
+    "402102": {
+      "entries": [
+        {
+          "templateId": 502101,
+          "weight": 25
+        },
+        {
+          "templateId": 502102,
+          "weight": 75
+        }
+      ],
+      "id": 402102
+    },
+    "402201": {
+      "entries": [
+        {
+          "templateId": 502201,
+          "weight": 100
+        }
+      ],
+      "id": 402201
+    },
+    "403001": {
+      "entries": [
+        {
+          "templateId": 503001,
+          "weight": 100
+        }
+      ],
+      "id": 403001
+    },
+    "403002": {
+      "entries": [
+        {
+          "templateId": 503002,
+          "weight": 45
+        },
+        {
+          "templateId": 503003,
+          "weight": 30
+        },
+        {
+          "templateId": 503004,
+          "weight": 25
+        }
+      ],
+      "id": 403002
+    },
+    "403003": {
+      "entries": [
+        {
+          "templateId": 503003,
+          "weight": 40
+        },
+        {
+          "templateId": 503004,
+          "weight": 60
+        }
+      ],
+      "id": 403003
+    },
+    "403101": {
+      "entries": [
+        {
+          "templateId": 503101,
+          "weight": 45
+        },
+        {
+          "templateId": 503102,
+          "weight": 55
+        }
+      ],
+      "id": 403101
+    },
+    "403102": {
+      "entries": [
+        {
+          "templateId": 503101,
+          "weight": 20
+        },
+        {
+          "templateId": 503102,
+          "weight": 80
+        }
+      ],
+      "id": 403102
+    },
+    "403201": {
+      "entries": [
+        {
+          "templateId": 503201,
+          "weight": 100
+        }
+      ],
+      "id": 403201
+    }
+  },
+  "waveTemplates": {
+    "501001": {
+      "backPoolId": 701002,
+      "code": "normal_wave_light",
+      "formationProfileId": 601001,
+      "frontPoolId": 701001,
+      "id": 501001,
+      "name": "普通轻压波次"
+    },
+    "501002": {
+      "backPoolId": 701005,
+      "code": "normal_wave_mixed",
+      "formationProfileId": 601002,
+      "frontPoolId": 701003,
+      "id": 501002,
+      "name": "普通混编波次"
+    },
+    "501003": {
+      "backPoolId": 701010,
+      "code": "normal_wave_pressure",
+      "formationProfileId": 601002,
+      "frontPoolId": 701009,
+      "id": 501003,
+      "name": "普通高压波次"
+    },
+    "501004": {
+      "backPoolId": 701011,
+      "code": "normal_wave_caster",
+      "formationProfileId": 601002,
+      "frontPoolId": 701004,
+      "id": 501004,
+      "name": "普通施法波次"
+    },
+    "501005": {
+      "backPoolId": 701008,
+      "code": "normal_wave_soft_late",
+      "formationProfileId": 601002,
+      "frontPoolId": 701007,
+      "id": 501005,
+      "name": "普通后程波次"
+    },
+    "501006": {
+      "backPoolId": 701005,
+      "code": "normal_wave_pressure_soft",
+      "formationProfileId": 601003,
+      "frontPoolId": 701003,
+      "id": 501006,
+      "name": "普通缓压波次"
+    },
+    "501010": {
+      "backPoolId": 701010,
+      "code": "normal_wave_f3",
+      "formationProfileId": 601002,
+      "frontPoolId": 701009,
+      "id": 501010,
+      "name": "普通 F3 波次"
+    },
+    "501101": {
+      "backPoolId": 701006,
+      "code": "elite_wave_brute",
+      "formationProfileId": 601101,
+      "frontPoolId": 701004,
+      "id": 501101,
+      "name": "精英强攻波次"
+    },
+    "501102": {
+      "backPoolId": 701006,
+      "code": "elite_wave_cabal",
+      "formationProfileId": 601102,
+      "frontPoolId": 701004,
+      "id": 501102,
+      "name": "精英秘团波次"
+    },
+    "501103": {
+      "backPoolId": 701006,
+      "code": "elite_wave_guarded",
+      "formationProfileId": 601101,
+      "frontPoolId": 701202,
+      "id": 501103,
+      "name": "精英护卫波次"
+    },
+    "501107": {
+      "backPoolId": 701008,
+      "code": "elite_wave_soft_guarded",
+      "formationProfileId": 601101,
+      "frontPoolId": 701202,
+      "id": 501107,
+      "name": "精英缓压波次"
+    },
+    "501108": {
+      "backPoolId": 701008,
+      "code": "elite_wave_soft_cabal",
+      "formationProfileId": 601102,
+      "frontPoolId": 701203,
+      "id": 501108,
+      "name": "精英轻施法波次"
+    },
+    "501109": {
+      "backPoolId": 701005,
+      "code": "boss_wave_prelude_soft",
+      "formationProfileId": 601101,
+      "frontPoolId": 701009,
+      "id": 501109,
+      "name": "Boss 前置缓压波次"
+    },
+    "501201": {
+      "backPoolId": 701204,
+      "bossPoolId": 701201,
+      "code": "boss_wave_guard",
+      "formationProfileId": 601201,
+      "frontPoolId": 701203,
+      "guardPoolId": 701202,
+      "id": 501201,
+      "mustBeLastWave": true,
+      "mustIncludeBoss": true,
+      "name": "Boss 守卫波次",
+      "reinforcePoolId": 701204
+    },
+    "501202": {
+      "backPoolId": 701204,
+      "bossPoolId": 701201,
+      "code": "boss_wave_heavy_guard",
+      "formationProfileId": 601202,
+      "frontPoolId": 701203,
+      "guardPoolId": 701202,
+      "id": 501202,
+      "mustBeLastWave": true,
+      "mustIncludeBoss": true,
+      "name": "Boss 重卫波次",
+      "reinforcePoolId": 701204
+    },
+    "501203": {
+      "backPoolId": 701204,
+      "bossPoolId": 701201,
+      "code": "boss_wave_soft_guard",
+      "formationProfileId": 601203,
+      "frontPoolId": 701009,
+      "guardPoolId": 701202,
+      "id": 501203,
+      "mustBeLastWave": true,
+      "mustIncludeBoss": true,
+      "name": "Boss 缓压守卫波次"
+    },
+    "502001": {
+      "backPoolId": 702002,
+      "code": "act2_normal_wave_early",
+      "formationProfileId": 601002,
+      "frontPoolId": 702001,
+      "id": 502001,
+      "name": "Act2 普通早期波次"
+    },
+    "502002": {
+      "backPoolId": 702004,
+      "code": "act2_normal_wave_mixed",
+      "formationProfileId": 601002,
+      "frontPoolId": 702001,
+      "id": 502002,
+      "name": "Act2 普通混编波次",
+      "reinforcePoolId": 702004
+    },
+    "502003": {
+      "backPoolId": 702004,
+      "code": "act2_normal_wave_pressure",
+      "formationProfileId": 601003,
+      "frontPoolId": 702003,
+      "id": 502003,
+      "name": "Act2 普通高压波次"
+    },
+    "502004": {
+      "backPoolId": 702004,
+      "code": "act2_normal_wave_cabal",
+      "formationProfileId": 601002,
+      "frontPoolId": 702003,
+      "id": 502004,
+      "name": "Act2 秘团波次"
+    },
+    "502101": {
+      "backPoolId": 702004,
+      "code": "act2_elite_wave_guarded",
+      "formationProfileId": 601101,
+      "frontPoolId": 702202,
+      "id": 502101,
+      "name": "Act2 精英护卫波次"
+    },
+    "502102": {
+      "backPoolId": 702004,
+      "code": "act2_elite_wave_ritual",
+      "formationProfileId": 601102,
+      "frontPoolId": 702003,
+      "id": 502102,
+      "name": "Act2 精英仪式波次"
+    },
+    "502201": {
+      "backPoolId": 702205,
+      "bossPoolId": 702201,
+      "code": "act2_boss_wave",
+      "formationProfileId": 601203,
+      "frontPoolId": 702204,
+      "guardPoolId": 702204,
+      "id": 502201,
+      "mustBeLastWave": true,
+      "mustIncludeBoss": true,
+      "name": "Act2 Boss 波次",
+      "reinforcePoolId": 702205
+    },
+    "503001": {
+      "backPoolId": 703002,
+      "code": "act3_normal_wave_early",
+      "formationProfileId": 601002,
+      "frontPoolId": 703001,
+      "id": 503001,
+      "name": "Act3 普通早期波次"
+    },
+    "503002": {
+      "backPoolId": 703004,
+      "code": "act3_normal_wave_mixed",
+      "formationProfileId": 601002,
+      "frontPoolId": 703003,
+      "id": 503002,
+      "name": "Act3 普通混编波次",
+      "reinforcePoolId": 703004
+    },
+    "503003": {
+      "backPoolId": 703004,
+      "code": "act3_normal_wave_pressure",
+      "formationProfileId": 601003,
+      "frontPoolId": 703003,
+      "id": 503003,
+      "name": "Act3 普通高压波次"
+    },
+    "503004": {
+      "backPoolId": 703004,
+      "code": "act3_normal_wave_cabal",
+      "formationProfileId": 601002,
+      "frontPoolId": 703003,
+      "id": 503004,
+      "name": "Act3 深渊波次"
+    },
+    "503101": {
+      "backPoolId": 703004,
+      "code": "act3_elite_wave_guarded",
+      "formationProfileId": 601101,
+      "frontPoolId": 703202,
+      "id": 503101,
+      "name": "Act3 精英护卫波次"
+    },
+    "503102": {
+      "backPoolId": 703004,
+      "code": "act3_elite_wave_ritual",
+      "formationProfileId": 601102,
+      "frontPoolId": 703003,
+      "id": 503102,
+      "name": "Act3 精英深渊波次"
+    },
+    "503201": {
+      "backPoolId": 703203,
+      "bossPoolId": 703201,
+      "code": "act3_boss_wave",
+      "formationProfileId": 601202,
+      "frontPoolId": 703202,
+      "guardPoolId": 703202,
+      "id": 503201,
+      "mustBeLastWave": true,
+      "mustIncludeBoss": true,
+      "name": "Act3 Boss 波次",
+      "reinforcePoolId": 703203
+    }
+  }
+}

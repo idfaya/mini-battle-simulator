@@ -1,6 +1,7 @@
 local BattleRuntime = require("runtime.browser_battle_runtime")
 local BattleFormation = require("modules.battle_formation")
 local SkeletonWatch = require("config.roguelike.skeleton_watch")
+local ShadowAltar = require("config.roguelike.shadow_altar")
 local BattleGrid = require("modules.battle_grid")
 local SkillConfig = require("config.tables.skills")
 local BattleEnergy = require("modules.battle_energy")
@@ -464,11 +465,13 @@ local function buildBattleConfig(runState, battle, battleProfile)
     local battleGrid
     if not runState.useCardBattle then
         local watch = battle and battle.skeletonWatch
-        battleGrid = watch and SkeletonWatch.BuildGrid(watch.east, watch.south)
+        local altarEntry = battle and battle.altarEntrySide
+        battleGrid = altarEntry and ShadowAltar.BuildGrid(altarEntry)
+            or watch and SkeletonWatch.BuildGrid(watch.east, watch.south)
             or { walls = { { x = 4, y = 3 }, { x = 4, y = 4 } } }
         battleGrid.maxRounds = 36
         battleGrid.entrySide = runState.interactiveDeployment and runState.roomEntrySide
-            or (watch and (watch.south and "south" or "north")) or nil
+            or battleGrid.entrySide or (watch and (watch.south and "south" or "north")) or nil
     end
 
     return {

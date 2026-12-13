@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "playwright/test";
-import type { LuaBattleHost } from "../app/lua/LuaBattleHost";
+import type { ExpeditionEngine } from "../app/game/expeditionEngine";
 import { expectOneScreen } from "./helpers/portrait-viewport";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -13,7 +13,11 @@ async function enterFirstRoom(page: Page) {
 
 test("portrait expedition preserves map fog and resolves events in the room", async ({ page }) => {
   const errors: string[] = [];
+  const luaRequests: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (request) => {
+    if (/\/lua\/project\//.test(request.url())) luaRequests.push(request.url());
+  });
   await page.goto("/?seed=5");
 
   const room = page.getByRole("group", { name: "探索房间" });
@@ -73,6 +77,7 @@ test("portrait expedition preserves map fog and resolves events in the room", as
   await expect(room.getByRole("button").first()).toBeVisible();
   await expect(room.locator("div.expedition-event-prop")).toHaveAttribute("data-event-state", "resolved");
   expect(errors).toEqual([]);
+  expect(luaRequests).toEqual([]);
 });
 
 test("a skill check updates both the popup and the event prop on a small phone", async ({ page }) => {
@@ -94,8 +99,8 @@ test("a skill check updates both the popup and the event prop on a small phone",
 
 test("an event that starts a battle dismisses the popup before deployment", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto("/?seed=90");
-  await page.locator('[data-node-id="1004"]').tap();
+  await page.goto("/?seed=220");
+  await page.locator('[data-node-id="1003"]').tap();
   await page.locator("[data-enter-door]").tap();
   const event = page.getByRole("dialog", { name: "低语之井" });
   await event.getByRole("button", { name: /倾听井底回声/ }).tap();
@@ -231,7 +236,7 @@ test("camp rest shows its result at the campfire and returns to the same room", 
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/?seed=7");
   const snapshot = () => page.evaluate(() =>
-    (window as typeof window & { __miniBattleHost: LuaBattleHost }).__miniBattleHost.getRunSnapshot());
+    (window as typeof window & { __miniBattleHost: ExpeditionEngine }).__miniBattleHost.getRunSnapshot());
   for (const step of [1004, 1009, 1006, "down", 2002, 2003, 2004, 2007, "down", 3003, 3006]) {
     if (step === "down") {
       const floor = (await snapshot()).currentFloorDepth ?? 1;

@@ -138,6 +138,7 @@
 
 .grid-demo .grid-tile[data-team][data-alive="true"] { background: #493a2a; border-color: #baa0703d; }
 .grid-demo[data-phase="setup"] .grid-tile[data-deploy="true"] { background: #29464a; border-color: #608e89; }
+.grid-demo[data-phase="setup"] .grid-tile[data-tactical-target] { border-color: #e7b774; box-shadow: inset 0 0 0 1px #e7b774; }
 .grid-demo .grid-tile[data-wall="true"] {
   --mortar: #413932;
   background:

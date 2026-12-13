@@ -1,6 +1,8 @@
 import { GridBattleAudio } from "./gridBattleAudio";
+import { canDeploy as isDeploymentCell } from "../game/grid";
 import { GridBattleEffects } from "./gridBattleEffects";
-import { LuaBattleHost } from "../lua/LuaBattleHost";
+import { AutoBattle, createHero } from "../game/combat";
+import type { Encounter } from "../game/encounter";
 import type { BattleEvent, BattleSnapshot, GridPoint, UnitState } from "../types/battle";
 import { animatePassage, battleRoomView, coordinate, createGridPortrait, createGridRoom, createGridToken, gridPoints, roomSides, sameCell, type RoomSide } from "./gridRoom";
 import type { RunBattleSettlement } from "../types/roguelike";
@@ -33,6 +35,7 @@ function unitStatuses(unit: UnitState) {
 
 function eventText(event: BattleEvent) {
   const { type, payload } = event;
+  if (type === "CombatLog" && typeof payload.text === "string") return payload.text;
   if (type === "GridUnitMoved") {
     return `${payload.heroName}移动 ${coordinate(payload.from as GridPoint)} → ${coordinate(payload.to as GridPoint)}`;
   }
@@ -66,6 +69,8 @@ type GridSession = {
   title: string;
   walls: GridPoint[];
   tacticalBrief?: string;
+  tacticalTargetId?: number;
+  stepMs?: number;
   doors: RoomSide[];
   entrySide?: RoomSide;
   useMapOrientation?: boolean;
@@ -77,17 +82,53 @@ type GridSession = {
   onContinue?: () => void;
 };
 
-export async function bootstrapGridBattle(container: HTMLElement) {
-  const host = await LuaBattleHost.create();
-  const setup = host.gridBattleSetup();
+export async function bootstrapGridBattle(container: HTMLElement, legacy = false) {
+  if (import.meta.env.DEV && legacy) {
+    const { loadLegacyBattleHost } = await import("../lua/loadLegacyBattleHost");
+    const host = await loadLegacyBattleHost();
+    const setup = host.gridBattleSetup();
+    return mountGridBattle(container, {
+      title: "断墙伏击", doors: ["west", "east"], ...setup,
+      initial: host.gridBattleStart(setup.presets.rally),
+      start: (deployment) => host.gridBattleStart(deployment),
+      preview: (deployment) => host.gridBattlePreview(deployment),
+      tick: () => host.gridBattleTick(),
+    });
+  }
+  const walls = [{ x: 4, y: 3 }, { x: 4, y: 4 }];
+  const presets = {
+    rally: [{ x: 2, y: 2 }, { x: 2, y: 1 }, { x: 1, y: 1 }, { x: 1, y: 2 }],
+    flank: [{ x: 2, y: 2 }, { x: 2, y: 5 }, { x: 1, y: 6 }, { x: 1, y: 2 }],
+  };
+  const party = [
+    createHero(1, 900005, 2, [80002006]), createHero(2, 900006, 2, [80001013]),
+    createHero(3, 900008, 2, [80005013]), createHero(4, 900007, 2, [80006012, 80006015]),
+  ];
+  const encounter: Encounter = {
+    waves: [[910003, 910004, 910008]],
+    layout: { entrySide: "west", walls, right: [{ x: 6, y: 2 }, { x: 6, y: 5 }, { x: 8, y: 2 }] },
+    profile: { id: 101001, chapterId: 101, level: 2, initialEnergy: 0, gold: { min: 0, max: 0 },
+      budget: { difficulty: "easy", pressureFactor: 0 } },
+  };
+  const setup = (deployment: GridPoint[]) =>
+    new AutoBattle(encounter, party, 101001, () => ({ stats: {}, resistances: new Set<string>() }), deployment);
+  let battle = setup(presets.rally);
   return mountGridBattle(container, {
     title: "断墙伏击",
     doors: ["west", "east"],
-    ...setup,
-    initial: host.gridBattleStart(setup.presets.rally),
-    start: (deployment) => host.gridBattleStart(deployment),
-    preview: (deployment) => host.gridBattlePreview(deployment),
-    tick: () => host.gridBattleTick(),
+    walls, presets, stepMs: 270,
+    initial: battle.snapshot(),
+    start: (deployment) => {
+      battle = setup(deployment);
+      return battle.snapshot();
+    },
+    preview: (deployment) => {
+      const preview = setup(deployment);
+      const initial = preview.snapshot();
+      const events = initial.actionOrder.flatMap(() => preview.tick().events);
+      return { initial, events };
+    },
+    tick: () => battle.tick(),
   });
 }
 
@@ -96,12 +137,7 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
   const view = battleRoomView(session.useMapOrientation ? undefined : entrySide);
   const vertical = entrySide === "north" || entrySide === "south";
   const presetNames = vertical ? { rally: "西路集结", flank: "东西夹击" } : { rally: "北路集结", flank: "南北夹击" };
-  const canDeploy = ({ x, y }: GridPoint) => {
-    if (entrySide === "east") return x >= 7;
-    if (entrySide === "north") return y <= 2;
-    if (entrySide === "south") return y >= 5;
-    return x <= 2;
-  };
+  const canDeploy = (point: GridPoint) => isDeploymentCell(point, entrySide);
   container.classList.add("grid-demo-host");
   const root = document.createElement("main");
   root.className = "grid-demo";
@@ -408,6 +444,9 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
       tile.dataset.forecast = setup ? forecast.get(coordinate(point)) ?? "" : "";
       tile.dataset.team = unit?.team ?? "";
       tile.dataset.alive = String(unit?.isAlive ?? false);
+      const tacticalTarget = setup && unit?.team === "right" && unit.configId === session.tacticalTargetId
+        && session.tacticalTargetId !== undefined;
+      tile.toggleAttribute("data-tactical-target", tacticalTarget);
       tile.dataset.selected = String(unit?.id === inspectedId && (setup || Boolean(unit)));
       tile.dataset.active = String(phase === "running" && !!unit && unit.id === snapshot.activeHeroId);
       let action = "";
@@ -417,7 +456,7 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
       else if (latestMove?.trail.some((entry) => sameCell(entry, point))) action = "trail";
       tile.dataset.action = action;
       const terrain = tile.dataset.wall === "true" ? "石墙，阻挡通行" : "";
-      tile.setAttribute("aria-label", [coordinate(point), terrain, unit?.name].filter(Boolean).join(" "));
+      tile.setAttribute("aria-label", [coordinate(point), terrain, unit?.name, tacticalTarget && "优先目标"].filter(Boolean).join(" "));
       const signature = unit && `${unit.id}:${unit.hp}:${unit.isAlive}:${unitStatuses(unit).join(",")}`;
       if (tile.dataset.contents !== (signature ?? "")) {
         tile.dataset.contents = signature ?? "";
@@ -630,7 +669,7 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
         status.textContent = session.onContinue ? "战斗运行失败，请重新载入本局" : "战斗运行失败，可返回部署后重试";
         console.error(error);
       }
-    }, 65);
+    }, skipping ? 65 : session.stepMs ?? 65);
   }
 
   pause.addEventListener("click", () => {

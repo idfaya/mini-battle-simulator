@@ -9,6 +9,7 @@ export default defineConfig({
   base: repoBase,
   root: ".",
   publicDir: "public",
+  build: { copyPublicDir: false },
   resolve: {
     alias: {
       fs: stub("fs.ts"),

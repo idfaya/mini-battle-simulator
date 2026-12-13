@@ -38,6 +38,7 @@ export type RunMapNodeState = {
   title: string;
   doorHint?: string;
   tacticalBrief?: string;
+  tacticalTargetId?: number;
   visited: boolean;
   current: boolean;
   selectable: boolean;

@@ -2,6 +2,7 @@ local RoguelikeMap = require("roguelike.roguelike_map")
 local DungeonGenerator = require("roguelike.dungeon_generator")
 local RunEquipmentConfig = require("config.roguelike.run_equipment_config")
 local RunBlessingConfig = require("config.roguelike.run_blessing_config")
+local ShadowAltar = require("config.roguelike.shadow_altar")
 local FeatBuildConfig = require("config.tables.feats")
 local ClassBuildProgression = require("config.tables.classes")
 local RoguelikeRoster = require("roguelike.roguelike_roster")
@@ -278,8 +279,15 @@ local function serializeMap(runState)
         local visible = visited[node.id] == true or runState.currentNodeId == node.id
         local titleVisible = visible
         local isHiddenFloor = (tonumber(node.floor) or 0) == DungeonGenerator.HIDDEN_FLOOR_DEPTH
-        local doorHint, tacticalBrief
-        if node.skeletonWatch and not runState.useCardBattle then
+        local doorHint, tacticalBrief, tacticalTargetId
+        if node.altarEntrySide and not runState.useCardBattle then
+            if not visible and available[node.id] then
+                doorHint = "门后传来低声祷告"
+            elseif runState.phase == "battle" and node.id == runState.currentNodeId then
+                tacticalBrief = "绕石柱，先压制治疗祭司"
+                tacticalTargetId = ShadowAltar.targetId
+            end
+        elseif node.skeletonWatch and not runState.useCardBattle then
             if not visible and available[node.id] and currentNode then
                 doorHint = currentNode.gridX == node.gridX and "门后有骨甲碰撞声" or "门后能听见弓弦声"
             elseif runState.phase == "battle" and node.id == runState.currentNodeId then
@@ -301,6 +309,7 @@ local function serializeMap(runState)
             title = titleVisible and node.title or "",
             doorHint = doorHint,
             tacticalBrief = tacticalBrief,
+            tacticalTargetId = tacticalTargetId,
             visited = visited[node.id] == true,
             current = runState.currentNodeId == node.id,
             selectable = available[node.id] == true,

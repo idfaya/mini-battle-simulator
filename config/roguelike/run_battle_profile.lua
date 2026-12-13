@@ -51,6 +51,17 @@ local RunBattleProfile = {}
 --   * 如果战斗过强，优先调整 CR 组合、怪物数量、battle profile 等级或 budget，不再靠额外 scale 修正。
 ---@type table<integer, RunBattleProfileEntry>
 RunBattleProfile.BATTLE_PROFILES = {
+    [101006] = {
+        id = 101006,
+        kind = "normal",
+        chapterId = 101,
+        difficulty = 2,
+        level = 1,
+        initialEnergy = 90,
+        speed = 1.0,
+        gold = { min = 26, max = 40 },
+        budget = { difficulty = "easy", pressureFactor = 0.02 },
+    },
     [101005] = {
         id = 101005,
         kind = "normal",
