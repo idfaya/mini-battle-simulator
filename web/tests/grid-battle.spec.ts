@@ -4,6 +4,33 @@ import { expectOneScreen } from "./helpers/portrait-viewport";
 const battleStatus = (page: Page) => page.getByRole("status");
 const cell = (page: Page, name: string) => page.locator(`[data-cell="${name}"]`);
 
+test("one-speed playback leaves time between actions and 2× still shows each turn", async ({ page }) => {
+  const time = new Date("2026-01-01T12:00:00Z");
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  await page.goto("/?mode=auto-battle&encounter=class-spells");
+  await page.getByRole("button", { name: "开始自动战斗" }).dispatchEvent("click");
+  const speed = page.getByLabel("播放速度");
+  const active = page.locator('.grid-tile[data-active="true"]');
+  await expect(speed).toHaveValue("1");
+  await page.clock.runFor(419);
+  await expect(active).toHaveCount(0);
+  await page.clock.runFor(1);
+  await expect(active).toHaveCount(1);
+  const first = await active.getAttribute("data-unit-id");
+  await speed.evaluate((element: HTMLSelectElement) => {
+    element.value = "2";
+    element.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.clock.runFor(209);
+  await expect(active).toHaveAttribute("data-unit-id", first!);
+  await page.clock.runFor(1);
+  await expect(active).not.toHaveAttribute("data-unit-id", first!);
+  const second = await active.getAttribute("data-unit-id");
+  await page.clock.runFor(210);
+  await expect(active).not.toHaveAttribute("data-unit-id", second!);
+});
+
 test("six class spells fit a portrait battle and resolve from the opening forecast", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 320, height: 680 }, isMobile: true, hasTouch: true });
   try {

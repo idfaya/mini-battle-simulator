@@ -113,7 +113,7 @@ export class GridBattleEffects {
       { offset: .18, opacity: 1, transform: rise },
       { offset: .76, opacity: 1, transform: `${rise} translateY(-4px)` },
       { opacity: 0, transform: `${rise} translateY(-7px)` },
-    ], speed === 1 ? 1100 : 850, name, palette);
+    ], Math.max(480, 1100 / speed), name, palette);
     label.dataset.caster = unit.id;
     const half = label.offsetWidth / 2 + 4;
     const x = Math.max(half, Math.min(this.layer.clientWidth - half, origin.x));
@@ -137,7 +137,7 @@ export class GridBattleEffects {
     const dx = target.x - origin.x;
     const dy = target.y - origin.y;
     const angle = Math.atan2(dy, dx);
-    const duration = speed === 1 ? motion.duration : Math.round(motion.duration * .7);
+    const duration = Math.round(motion.duration / speed);
     const frames = motion.poses.map(([offset, reach, rotation, lift, scale]) => ({
       offset,
       transform: `${centered} ${translate(dx * reach, dy * reach + lift)} rotate(${angle + rotation}rad) scale(${scale})`,
@@ -171,7 +171,7 @@ export class GridBattleEffects {
   }
 
   play(events: BattleEvent[], units: UnitState[], speed: number) {
-    const duration = (ms: number) => speed === 1 ? ms : ms * .55;
+    const duration = (ms: number) => ms / speed;
     const timelineDuration = (ms: number) => Math.max(65, ms * (65 / 80) / speed);
     const find = (id: unknown) => units.find((unit) => unit.id === String(id));
     const tileFor = (unit: UnitState | undefined) => unit?.gridPosition && this.tile(unit.gridPosition);
@@ -339,7 +339,7 @@ export class GridBattleEffects {
         { opacity: 1, transform: "translate(-50%, -75%)" },
         { offset: .68, opacity: 1, transform: "translate(-50%, -100%) translateY(-4px)" },
         { opacity: 0, transform: "translate(-50%, -100%) translateY(-10px)" },
-      ], speed === 1 ? 800 : 620, feedback);
+      ], Math.max(360, 800 / speed), feedback);
       label.dataset.feedbackTarget = target.id;
       const half = label.offsetWidth / 2 + 3;
       label.style.left = `${Math.max(half, Math.min(this.layer.clientWidth - half, position.x))}px`;

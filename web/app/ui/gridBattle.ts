@@ -13,6 +13,7 @@ import "./gridBattle.css";
 import "./gameOutcome.css";
 
 const resultNames = { left: "我方获胜", right: "敌方获胜", draw: "平局" };
+const actionIntervalMs = 420;
 const skillKinds: Record<number, string> = { 1: "基础", 2: "主动", 3: "限次", 4: "被动", 5: "反应", 6: "附赠动作" };
 type Totals = { dealt: number; healed: number; received: number };
 
@@ -91,7 +92,7 @@ export async function bootstrapGridBattle(container: HTMLElement, legacy = false
     const host = await loadLegacyBattleHost();
     const setup = host.gridBattleSetup();
     return mountGridBattle(container, {
-      title: "断墙伏击", doors: ["west", "east"], ...setup,
+      title: "断墙伏击", doors: ["west", "east"], ...setup, stepMs: 65,
       initial: host.gridBattleStart(setup.presets.rally),
       start: (deployment) => host.gridBattleStart(deployment),
       preview: (deployment) => host.gridBattlePreview(deployment),
@@ -152,7 +153,7 @@ export async function bootstrapGridBattle(container: HTMLElement, legacy = false
     tacticalBrief: classSpells ? "光环稳住前排，火球术打击扎堆的敌人"
       : spellbook ? "用蛛网堵住前排，飞弹打断敌方专注" : branch?.brief,
     tacticalTargetId: branch?.target,
-    walls: [...(encounter.layout.walls ?? [])], presets, stepMs: 270,
+    walls: [...(encounter.layout.walls ?? [])], presets,
     initial: battle.snapshot(),
     start: (deployment) => {
       battle = setup(deployment);
@@ -699,10 +700,11 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
   });
 
   function resumePlayback() {
+    const playbackSpeed = Number(speed.value);
     timer = window.setInterval(() => {
       try {
         const events: BattleEvent[] = [];
-        for (let step = 0; step < (skipping ? 16 : Number(speed.value)); step += 1) {
+        for (let step = 0; step < (skipping ? 16 : 1); step += 1) {
           const previous = new Map([...snapshot.leftTeam, ...snapshot.rightTeam].filter((unit) => unit.isAlive).map((unit) => [unit.id, unit.name]));
           const frame = session.tick();
           snapshot = frame.snapshot;
@@ -719,7 +721,7 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
         }
         render();
         if (!skipping) {
-          effects.play(events, [...snapshot.leftTeam, ...snapshot.rightTeam], Number(speed.value));
+          effects.play(events, [...snapshot.leftTeam, ...snapshot.rightTeam], playbackSpeed);
           audio.playEvents(events);
         }
       } catch (error) {
@@ -729,8 +731,14 @@ export function mountGridBattle(container: HTMLElement, session: GridSession) {
         status.textContent = session.onContinue ? "战斗运行失败，请重新载入本局" : "战斗运行失败，可返回部署后重试";
         console.error(error);
       }
-    }, skipping ? 65 : session.stepMs ?? 65);
+    }, skipping ? 65 : (session.stepMs ?? actionIntervalMs) / playbackSpeed);
   }
+
+  speed.addEventListener("change", () => {
+    if (phase !== "running" || paused || skipping) return;
+    stopPlayback();
+    resumePlayback();
+  });
 
   pause.addEventListener("click", () => {
     paused = !paused;

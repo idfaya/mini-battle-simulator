@@ -405,7 +405,7 @@ async function bootstrapRunMode(
       tacticalBrief: node?.tacticalBrief,
       tacticalTargetId: node?.tacticalTargetId,
       roomTheme: node?.roomTheme,
-      stepMs: legacyHost ? undefined : 250,
+      stepMs: legacyHost ? 65 : undefined,
       doors: [...roomConnections(node, snapshot.map?.nodes ?? []).keys()],
       entrySide,
       useMapOrientation: true,
