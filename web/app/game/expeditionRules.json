@@ -1107,7 +1107,7 @@
           "weight": 100
         }
       ],
-      "bossEnemyId": 910006,
+      "bossEnemyId": 910020,
       "bossRequired": true,
       "code": "act2_boss",
       "expReward": 22,
@@ -5990,7 +5990,7 @@
     "702201": {
       "entries": [
         {
-          "enemyId": 910006,
+          "enemyId": 910020,
           "weight": 100
         }
       ],
@@ -6144,11 +6144,7 @@
       "entries": [
         {
           "enemyId": 910007,
-          "weight": 75
-        },
-        {
-          "enemyId": 910006,
-          "weight": 25
+          "weight": 100
         }
       ],
       "id": 703201

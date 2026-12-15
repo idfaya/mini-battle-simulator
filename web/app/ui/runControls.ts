@@ -800,6 +800,7 @@ function renderRewardScreen(controls: RunControls, snapshot: RunSnapshot | null,
   const title =
     snapshot.rewardState.kind === "feat_levelup"
       ? "队伍升级"
+      : snapshot.rewardState.kind === "recruit" ? (snapshot.chapterId === 102 ? "山道已通 · 招募第五人" : "穿越幽谷 · 招募第六人")
       : snapshot.rewardState.kind === "node_recruit"
         ? "招募队员"
         : snapshot.rewardState.kind === "chest"
@@ -943,6 +944,14 @@ function renderRewardScreen(controls: RunControls, snapshot: RunSnapshot | null,
   } else {
     const grid = document.createElement("div");
     grid.className = "run-stage-choice-grid";
+    if (snapshot.rewardState.kind === "recruit") {
+      const brief = document.createElement("div");
+      brief.className = "run-stage-modal__meta";
+      brief.textContent = snapshot.chapterId === 102
+        ? "冰魔倒下，山口露出了焦黑的石阶。灰烬幽谷的咏者擅长火球术，分散队形穿过火线。"
+        : "灰烬散去，王座之上响起雷鸣。小心雷霆领主的雷链，别让后排挤在一起。";
+      body.append(brief);
+    }
     const options = snapshot.rewardState.options as RewardOption[];
     options.forEach((option, index) => {
       const btn = document.createElement("button");
@@ -1094,7 +1103,7 @@ function renderInfoPanel(host: HTMLDivElement, controls: RunControls, snapshot: 
 
   const chapter = document.createElement("div");
   chapter.className = "panel-title";
-  chapter.textContent = `普通信息 · 第一章 / 节点 ${snapshot.currentNodeId ?? "-"}`;
+  chapter.textContent = `物资 · 第${snapshot.chapterId - 100}章 / 房间 ${snapshot.currentNodeId ?? "-"}`;
   generalSection.append(chapter);
 
   const stats = document.createElement("div");
@@ -1106,7 +1115,7 @@ function renderInfoPanel(host: HTMLDivElement, controls: RunControls, snapshot: 
     <div class="setup-field run-compact-field"><span>食物</span><strong>${snapshot.food}</strong></div>
     <div class="setup-field run-compact-field"><span>装备</span><strong>${snapshot.equipments.length}</strong></div>
     <div class="setup-field run-compact-field"><span>祝福</span><strong>${snapshot.blessings.length}</strong></div>
-    <div class="setup-field run-compact-field"><span>Trinket</span><strong>${snapshot.trinkets?.length ?? 0}</strong></div>
+    <div class="setup-field run-compact-field"><span>战利品</span><strong>${snapshot.trinkets?.length ?? 0}</strong></div>
   `;
   generalSection.append(stats);
 
@@ -1256,7 +1265,7 @@ function renderInfoPanel(host: HTMLDivElement, controls: RunControls, snapshot: 
     title.textContent =
       snapshot.rewardState.kind === "feat_levelup"
         ? "队伍升级"
-        : snapshot.rewardState.kind === "node_recruit"
+        : snapshot.rewardState.kind === "recruit" || snapshot.rewardState.kind === "node_recruit"
           ? "选择职业卡"
           : snapshot.rewardState.kind === "chest"
             ? "宝箱开启"

@@ -416,5 +416,25 @@
     "Star": 4,
     "Quality": 4,
     "GridMovement": 2
+  },
+  {
+    "ID": 910020,
+    "EnemyName": "灰烬咏者",
+    "Class": 7,
+    "MonsterType": 2,
+    "Level": 8,
+    "CR": "1",
+    "XP": 200,
+    "Role": "elite_caster",
+    "BaseHp": 30,
+    "AcBonus": 0,
+    "AbilityScores": { "str": 10, "dex": 12, "con": 10, "int": 12, "wis": 10, "cha": 12 },
+    "SkillIDs": [
+      { "skillId": 80007001, "level": 1 },
+      { "skillId": 82000008, "level": 1 },
+      { "skillId": 80007003, "level": 1 }
+    ],
+    "Star": 5,
+    "Quality": 5
   }
 ]

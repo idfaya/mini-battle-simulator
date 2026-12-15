@@ -1,5 +1,7 @@
 import type { LuaBattleHost } from "./lua/LuaBattleHost";
 import type { ExpeditionEngine } from "./game/expeditionEngine";
+import { Campaign } from "./game/campaign";
+import { createCamp, renderCampaign } from "./ui/camp";
 import { NativeExpedition } from "./game/nativeExpedition";
 import { flankDeployment } from "./game/grid";
 import { CanvasRenderer } from "./render/CanvasRenderer";
@@ -351,6 +353,8 @@ async function bootstrapRunMode(
 ) {
   const pinnedRunSeed = Number(params.get("seed"));
   const hasPinnedRunSeed = Number.isFinite(pinnedRunSeed) && pinnedRunSeed > 0;
+  const native = !hasPinnedRunSeed && host instanceof NativeExpedition ? host : undefined;
+  const campaign = native ? new Campaign() : undefined;
   const allocateRunSeed = () => Math.max(1, Math.floor(Date.now() % 2147483647));
   let runSeed = hasPinnedRunSeed ? pinnedRunSeed : allocateRunSeed();
   const runConfig = () => ({ chapterId: 101, seed: runSeed, interactiveDeployment: true });
@@ -369,13 +373,20 @@ async function bootstrapRunMode(
     shell.hidden = false;
   }
 
-  function syncRunSnapshot(snapshot: RunSnapshot) {
+  function syncRunSnapshot(snapshot: RunSnapshot, settled = false) {
+    if (native && campaign && !settled && isActive()) campaign.save(native.checkpoint());
     if (!isActive()) return;
     const previous = runStore.getState().snapshot;
     runStore.setSnapshot(snapshot);
     const initial = snapshot.battleSnapshot;
     if (snapshot.phase !== "battle" || !initial) {
       renderRunControls(runControls, snapshot, runStore.getState().logs);
+      if (native && campaign && camp) {
+        if (snapshot.chapterResult) camp.ending();
+        else renderCampaign(runControls.infoPanel, runControls.logList, campaign, native.checkpoint(), async rescue => {
+          if (native.useSupply(rescue)) syncRunSnapshot(await native.getRunSnapshot());
+        }, camp.home);
+      }
       if (previous?.phase !== snapshot.phase || previous?.currentNodeId !== snapshot.currentNodeId) {
         container.scrollTop = 0;
       }
@@ -414,13 +425,17 @@ async function bootstrapRunMode(
       initial,
       start: (deployment) => host.deployRunGridBattle(deployment),
       preview: (deployment) => host.previewRunGridBattle(deployment),
-      tick: () => host.tickRunGridBattle(),
+      tick: () => {
+        const frame = host.tickRunGridBattle();
+        if (frame.snapshot.result && native && campaign) campaign.save(native.checkpoint());
+        return frame;
+      },
       onContinue: () => {
         void host.getRunSnapshot().then((next) => {
           if (!isActive()) return;
           closeEncounter();
           runControls.setScreen("map");
-          syncRunSnapshot(next);
+          syncRunSnapshot(next, true);
         }).catch((error) => {
           const button = encounterHost.querySelector<HTMLButtonElement>("[data-start]");
           if (button) button.disabled = false;
@@ -487,6 +502,7 @@ async function bootstrapRunMode(
       syncRunSnapshot(await host.getRunSnapshot());
     },
     onRestart: async () => {
+      if (camp) return camp.home();
       if (!hasPinnedRunSeed) {
         runSeed = allocateRunSeed();
       }
@@ -498,10 +514,26 @@ async function bootstrapRunMode(
       syncRunSnapshot(restarted);
     },
   });
+  const camp = campaign && native ? createCamp(container, campaign, async (resume, seed) => {
+    const profile = campaign.profile;
+    runSeed = seed ?? allocateRunSeed();
+    const run = resume && profile.active
+      ? await native.restore(structuredClone(profile.active))
+      : await native.startRun(runConfig(), profile);
+    runStore.clearLogs();
+    runControls.roomView = null;
+    runControls.pendingDoorId = null;
+    runControls.encounterTerrain.clear();
+    runControls.roomEvents.clear();
+    runControls.setScreen("map");
+    syncRunSnapshot(run);
+  }) : undefined;
   panelHost.replaceChildren(runControls.root);
   registerCleanup(() => {
+    camp?.remove();
     closeEncounter();
     container.classList.remove("expedition-host");
   });
-  syncRunSnapshot(await host.startRun(runConfig()));
+  if (camp) camp.home();
+  else syncRunSnapshot(await host.startRun(runConfig()));
 }

@@ -9,6 +9,8 @@ export class SeededRandom {
     this.state = Math.max(1, ((normalized % MODULUS) + MODULUS) % MODULUS);
   }
 
+  get currentState() { return this.state; }
+
   integer(min: number, max: number) {
     // Existing browser expedition seeds were generated with signed 32-bit integer multiplication.
     const product = this.wrapProduct ? (Math.imul(this.state, this.multiplier) + this.increment) | 0

@@ -100,7 +100,7 @@ export function createGridPortrait(unit: PortraitUnit, alive: boolean) {
   if (!alive) emblem.dataset.defeated = "true";
 
   const configId = unit.configId ?? unit.heroId;
-  const portraitId = configId && portraits[`../assets/grid-portraits/${configId}.webp`] ? configId
+  const portraitId = configId === 910020 ? 910005 : configId && portraits[`../assets/grid-portraits/${configId}.webp`] ? configId
     : unit.team === "right" ? 910002 : heroPortraitsByClass[unit.classId];
   const src = portraits[`../assets/grid-portraits/${portraitId}.webp`];
   if (src) {
@@ -109,7 +109,7 @@ export function createGridPortrait(unit: PortraitUnit, alive: boolean) {
     image.alt = "";
     image.decoding = "async";
     image.draggable = false;
-    image.dataset.portraitId = String(portraitId);
+    image.dataset.portraitId = String(configId === 910020 ? configId : portraitId);
     image.addEventListener("error", () => image.remove(), { once: true });
     image.src = src;
     emblem.append(image);

@@ -750,3 +750,4 @@ dialog.grid-report-screen[open] {
   border-top: 1px solid var(--line);
 }
 .grid-report-screen .grid-actions [data-start] { flex: 1; }
+.grid-portrait[data-portrait-id="910020"] { filter: sepia(1) saturate(4) hue-rotate(335deg) brightness(1.25); }

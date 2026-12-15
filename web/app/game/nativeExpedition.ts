@@ -1,6 +1,6 @@
 import { classHitDie, maxHp, pacedHp, type AbilityModifiers } from "./ability5e";
 import { AutoBattle, createHero, type Hero } from "./combat";
-import { catalog, data, events, feats, heroes, trinkets, type EffectParams, type EventOutcome, type Feat, type Item } from "./content";
+import { catalog, classes, data, events, feats, heroes, trinkets, type EffectParams, type EventOutcome, type Feat, type Item } from "./content";
 import { generateChapter, generateHiddenFloor, type DungeonFloor, type DungeonRoom } from "./dungeon";
 import { encounterXp, resolveEncounter, roomLayout, type Encounter } from "./encounter";
 import type { ExpeditionEngine, ExpeditionOptions } from "./expeditionEngine";
@@ -17,6 +17,10 @@ const opposite: Record<RoomSide, RoomSide> = { north: "south", south: "north", e
 const roomSide = (from: DungeonRoom, to: DungeonRoom): RoomSide => from.gridX > to.gridX ? "east"
   : from.gridX < to.gridX ? "west" : from.gridY > to.gridY ? "south" : "north";
 const levelForXp = (xp: number) => data.thresholds.filter((threshold) => xp >= threshold).length;
+
+export type Provisions = "food" | "gold" | "rescue";
+export type Departure = { roster: number[]; pack: Provisions; expanded: boolean };
+export type Checkpoint = ReturnType<NativeExpedition["checkpoint"]>;
 
 export class NativeExpedition implements ExpeditionEngine {
   private floors: DungeonFloor[] = [];
@@ -57,7 +61,83 @@ export class NativeExpedition implements ExpeditionEngine {
   private hiddenRoute?: { depth: number; roomId: number; doorId: number };
   private hiddenDone = false;
 
-  async startRun(options: ExpeditionOptions) {
+  private rescues = 0;
+  private victories = 0;
+  private journal: string[] = [];
+
+  private note(text: string) {
+    this.journal.unshift(`第${this.chapter - 100}章 · ${this.depth}层　${text}`);
+    this.journal.length = Math.min(this.journal.length, 32);
+  }
+
+  useSupply(rescue: boolean) {
+    if (this.phase !== "map" && this.phase !== "stair") return false;
+    if (rescue) {
+      if (!this.rescues || !this.party.some(hero => hero.hp <= 0)) return false;
+      this.rescues--;
+      this.rest(0, 0.6);
+      this.message = "救援包扶起了一名队友";
+    } else {
+      if (!this.food || !this.party.some(hero => hero.hp < hero.maxHp)) return false;
+      this.food--;
+      this.rest(0.35, 0.3);
+      this.message = "消耗一份食物，小队已休整";
+    }
+    this.note(this.message);
+    return true;
+  }
+
+  private persistentFields() {
+    return {
+      floors: this.floors, party: this.party, phase: this.phase, chapter: this.chapter, seed: this.seed,
+      depth: this.depth, current: this.current, entry: this.entry, equipment: this.equipment,
+      blessings: this.blessings, trophies: this.trophies, gold: this.gold, food: this.food, xp: this.xp,
+      levelsPending: this.levelsPending, message: this.message, eventState: this.eventState,
+      eventBattle: this.eventBattle, pendingChest: this.pendingChest, pendingRecruit: this.pendingRecruit,
+      reward: this.reward, battleSeed: this.battleSeed, summary: this.summary, chapterResult: this.chapterResult,
+      pendingBoss: this.pendingBoss, hidden: this.hidden, hiddenRoute: this.hiddenRoute, hiddenDone: this.hiddenDone,
+      rescues: this.rescues, victories: this.victories, journal: this.journal,
+    };
+  }
+
+  // Battles resume at deployment, before the first action.
+  checkpoint() {
+    const encounter = this.phase === "battle" ? this.encounter : undefined;
+    return {
+      ...this.persistentFields(),
+      random: this.random.currentState, cleared: [...this.cleared], visited: [...this.visited], shops: [...this.shops],
+      rewardFeats: this.reward?.kind === "feat_levelup"
+        ? this.rewardFeats.map(({ hero, feat }) => ({ heroId: hero.id, featId: feat.id })) : [],
+      encounter: encounter && { ...encounter, layout: { ...encounter.layout, holdRight: [...(encounter.layout.holdRight ?? [])] } },
+    };
+  }
+
+  async restore(save: Checkpoint) {
+    const { random, cleared, visited, shops, rewardFeats, encounter } = save;
+    // Only restore known data fields. Missing optional fields must clear previous values.
+    const fields = Object.keys(this.persistentFields()) as (keyof Checkpoint)[];
+    Object.assign(this, Object.fromEntries(fields.map(key => [key, save[key]])));
+    this.random = new SeededRandom(random);
+    this.cleared = new Set(cleared);
+    this.visited = new Set(visited);
+    this.shops = new Map(shops);
+    this.rewardFeats = rewardFeats.map(({ heroId, featId }) => {
+      const hero = this.party.find(h => h.id === heroId);
+      const feat = feats.find(f => f.id === featId);
+      if (!hero || !feat) throw new Error("专长存档不兼容");
+      return { hero, feat };
+    });
+    this.next = undefined;
+    this.deployed = false;
+    this.encounter = encounter && { ...encounter, layout: { ...encounter.layout, holdRight: new Set(encounter.layout.holdRight) } };
+    this.battle = this.phase === "battle" ? this.createBattle() : undefined;
+    return this.getRunSnapshot();
+  }
+
+  async startRun(options: ExpeditionOptions, departure?: Departure) {
+    this.victories = 0;
+    this.journal = [];
+    this.rescues = departure?.pack === "rescue" ? 1 : 0;
     this.seed = options.seed;
     this.random = new SeededRandom(this.seed);
     this.chapter = options.chapterId;
@@ -69,7 +149,13 @@ export class NativeExpedition implements ExpeditionEngine {
     this.blessings = [];
     this.trophies = [];
     this.chapterResult = null;
-    const selection = [900005, 900001, 900007, 900002, 900008, 900009].slice(0, data.chapters[this.chapter]?.initialHeroCount ?? 4);
+    if (departure?.pack === "gold") this.gold += 40;
+    if (departure?.pack === "food") this.food++;
+    if (departure?.expanded) this.food++;
+    const selection = departure?.roster ?? [900005, 900001, 900007, 900002, 900008, 900009].slice(0, data.chapters[this.chapter]?.initialHeroCount ?? 4);
+    if (departure && (selection.length !== 4 || new Set(selection).size !== 4 || selection.some(id => !heroes[id]))) {
+      throw new Error("请选择四名不同的英雄");
+    }
     this.party = selection.map((id, index) => createHero(index + 1, id, 1));
     this.openChapter();
     return this.getRunSnapshot();
@@ -91,6 +177,7 @@ export class NativeExpedition implements ExpeditionEngine {
     this.eventState = null;
     this.eventBattle = undefined;
     this.pendingBoss = false;
+    this.rewardFeats = [];
     this.summary = null;
     this.reward = null;
     this.pendingRecruit = false;
@@ -136,6 +223,7 @@ export class NativeExpedition implements ExpeditionEngine {
     this.next = undefined;
     const here = this.room();
     this.entry = roomSide(previous, here);
+    if (!this.visited.has(this.current)) this.note(here.title);
     this.visited.add(this.current);
     this.message = "";
     this.summary = null;
@@ -227,6 +315,7 @@ export class NativeExpedition implements ExpeditionEngine {
       outcome = results[tier] ?? option;
     }
     const summary = this.applyOutcome(outcome);
+    this.note(option.label + " · " + summary);
     const check = this.eventState.lastSkillCheck;
     this.eventState.result = {
       title: "事件结果", optionLabel: option.label, summary,
@@ -338,6 +427,7 @@ export class NativeExpedition implements ExpeditionEngine {
       if (curse >= 0) this.blessings.splice(curse, 1);
     }
     this.message = `已购买 ${sold.name}`;
+    this.note(this.message);
     return accepted();
   }
 
@@ -422,6 +512,7 @@ export class NativeExpedition implements ExpeditionEngine {
     this.summary = { won: winner === "left", earnedGold: 0, expReward: 0, battleNodeId: this.current,
       result: snapshot.result ?? undefined };
     if (winner !== "left") {
+      this.note(this.room().title + " · 落败");
       this.phase = "failed";
       this.chapterResult = { success: false, reason: snapshot.result?.reason ?? "team_wipe" };
       return;
@@ -431,6 +522,8 @@ export class NativeExpedition implements ExpeditionEngine {
     const exp = Math.round(encounterXp(encounter.waves.flat(), size) * (this.chapter === 101 ? 2.3 : 2));
     this.summary.earnedGold = gold;
     this.summary.expReward = exp;
+    this.victories++;
+    this.note(this.room().title + " · 胜利 +" + gold + " 金");
     this.gold += gold;
     const previousLevel = levelForXp(this.xp);
     this.xp += exp;
@@ -513,7 +606,7 @@ export class NativeExpedition implements ExpeditionEngine {
       if (this.party.length < (prize?.targetTeamSize ?? this.party.length) && candidates.length) {
         this.pendingRecruit = true;
         this.reward = { groupId: 0, kind: "recruit", options: candidates.slice(0, 3).flatMap((hero) => hero ? [
-          { rewardType: "recruit", refId: hero.AllyID, label: hero.Name, description: "招募并加入小队" },
+          { rewardType: "recruit", refId: hero.AllyID, label: hero.Name, description: (classes[hero.Class]?.lv1FeatIds ?? []).map(id => feats.find(feat => feat.id === id)?.name).join(" · ") },
         ] : []) };
         this.phase = "reward";
       }
@@ -532,6 +625,7 @@ export class NativeExpedition implements ExpeditionEngine {
         const hp = pacedHp(maxHp(feat.level, classHitDie(hero.classId), hero.modifiers.con));
         hero.hp += Math.max(0, hp - hero.maxHp);
         hero.maxHp = hp;
+        this.note(hero.name + " · " + feat.name);
         hero.level = feat.level;
         hero.ownedFeats.push(feat.id);
         hero.effects.push(...feat.effects);
@@ -540,6 +634,7 @@ export class NativeExpedition implements ExpeditionEngine {
     } else {
       const option = this.reward.options[index - 1] as RewardOption | undefined;
       if (!option) return rejected("invalid_reward");
+      this.note("获得 " + option.label);
       if (option.rewardType === "gold") this.gold += option.value ?? 0;
       if (option.rewardType === "equipment") this.grant(this.equipment, data.equipment[option.refId ?? 0]);
       if (option.rewardType === "recruit" && option.refId && this.pendingRecruit) {
@@ -560,6 +655,11 @@ export class NativeExpedition implements ExpeditionEngine {
     const entry = this.entry;
     const available = this.phase === "map" || this.phase === "stair" ? here.neighbors : [];
     const floors = this.hidden ? [...this.floors, this.hidden] : this.floors;
+    const boss = [
+      { name: "冰魔", hint: "留意冰魔的两次寒霜强化" },
+      { name: "灰烬咏者", hint: "分散站位，贴近守卫避开火球" },
+      { name: "雷霆领主", hint: "分开后排，避免雷链连击" },
+    ][this.chapter - 101];
     const nodes = floors.flatMap((floor) => Object.values(floor.rooms).map((room) => {
       const visited = this.visited.has(room.id);
       const current = room.id === this.current;
@@ -571,11 +671,11 @@ export class NativeExpedition implements ExpeditionEngine {
       return {
         id: room.id, floor: floor.floorDepth, lane: room.id % 1000, gridX: room.gridX, gridY: room.gridY,
         floorGridW: floor.gridW, floorGridH: floor.gridH, nodeType: room.roomType,
-        title: visited ? room.title : "", visited, current, selectable, revealed: visited, titleVisible: visited,
+        title: visited ? (room.roomType === "boss" && !floor.isHidden ? boss.name : room.title) : "", visited, current, selectable, revealed: visited, titleVisible: visited,
         nextNodeIds: [...room.neighbors], isHiddenFloor: floor.isHidden,
         doorHint: !visited && selectable ? branch?.hint ?? (altar ? "门后传来低声祷告" : watch
           ? room.gridX === here.gridX ? "门后有骨甲碰撞声" : "门后能听见弓弦声" : undefined) : undefined,
-        tacticalBrief: showTactics ? branch?.brief ?? (altar ? "绕石柱，先压制治疗祭司" : watch
+        tacticalBrief: showTactics ? branch?.brief ?? (room.roomType === "boss" && !floor.isHidden ? boss.hint : altar ? "绕石柱，先压制治疗祭司" : watch
           ? entry === "east" || entry === "west" ? "侧门 · 绕墙先打弓手" : "正门 · 让前排顶住窄口" : undefined) : undefined,
         tacticalTargetId: showTactics ? branch?.target ?? (altar ? 910016 : undefined) : undefined,
         roomTheme: visited ? branch?.theme : undefined,
@@ -600,6 +700,7 @@ export class NativeExpedition implements ExpeditionEngine {
         bossNodeId: nodes.find((room) => room.nodeType === "boss")?.id ?? 0, nodes,
         edges: nodes.flatMap(({ id, nextNodeIds }) => nextNodeIds.map((toNodeId) => ({ fromNodeId: id, toNodeId }))) },
       team: this.party.map((hero) => ({ heroId: hero.configId, rosterId: hero.id, name: hero.name, classId: hero.classId,
+        buildSummary: hero.ownedFeats.flatMap(id => feats.find(feat => feat.id === id)?.name ?? []),
         unitId: String(hero.id), level: hero.level, star: 1, hp: hero.hp, maxHp: hero.maxHp, isDead: hero.hp <= 0 })),
       bench: [], equipments: equipment, blessings: this.blessings.map((item) => ({
         blessingId: item.id, code: item.code, name: item.name, rarity: item.rarity, description: item.description,
